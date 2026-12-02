@@ -1,16 +1,17 @@
 # ERP SaaS Module Boundary Definition v2.0
 
-- **Version:** 1.0
-- **Last Updated:** 2026-08-18
+- **Version:** 2.1
+- **Last Updated:** 2026-12-02
 - **Category:** System Blueprint & Roadmaps
-- **Status:** Draft / Approved
+- **Status:** Approved
 - **Source:** HamarehERP Architecture Documentation
+- **Amendment:** ChannelPartner (Layer 6 operational agency) ownership — 2026-12-02
 
 ---
 
 __ERP SaaS Module Boundary Definition__
 
-__Version 2.0__
+__Version 2.1__
 
 __Status:__ Architectural Decision Document  
 __State:__ Consolidated Module Ownership Definition  
@@ -185,6 +186,26 @@ Depends:
 
 Billing
 
+__3.4 Partner Layer (Layer 3 — SaaS platform only)__
+
+__Responsibility__
+
+شرکای فروش **پلتفرم هماره** (affiliate / reseller لایسنس SaaS)
+
+Owned:
+
+Partner (platform)
+
+Partner User map
+
+Partner Agreement
+
+Partner Commission Rule / Commission / Payout
+
+**Must not own:** tenant operational agency, sales leads of customer products, production orders.
+
+See Layer 6 ChannelPartner for customer product channel.
+
 __4. Identity & Security Core__
 
 __4.1 Identity Management__
@@ -231,6 +252,8 @@ Rules:
 
 تمام Moduleها مصرف‌کننده این بخش هستند.
 
+Channel portal users use Identity roles/permissions (`channel.*`); mapping table owned by ChannelPartner.
+
 __5. ERP Foundation Modules__
 
 __5.1 Organization Management__
@@ -251,6 +274,8 @@ CompanyCreated.v1
 
 BranchCreated.v1
 
+**Explicit:** Channel Partner / agency is **not** a Branch and is **not** inserted as child Company for channel purposes. Principal is referenced by logical UUID from Channel agreement.
+
 __5.2 Master Data Management__
 
 __Responsibility__
@@ -269,25 +294,15 @@ Language
 
 Tax Definition
 
+Business Partner (generic party roles — customer/supplier/contractor as master)
+
 Important:
 
 Master Data مالک تمام داده‌ها نیست.
 
 داده تخصصی Moduleها متعلق به خودشان است.
 
-مثال:
-
-Product:
-
-مالک Inventory
-
-Customer:
-
-مالک Sales
-
-Supplier:
-
-مالک Purchase
+Channel commercial contract and capabilities are **not** Master Data BP alone; ChannelPartner owns channel entities. BP may still represent the legal party record when needed.
 
 __5.3 Workflow Engine__
 
@@ -349,6 +364,8 @@ PurchaseCompleted
 
 SalesCompleted
 
+Channel settlement / commission payout events (posting only)
+
 Produces:
 
 JournalCreated.v1
@@ -377,19 +394,19 @@ Produces:
 
 InventoryChanged.v1
 
-__6.3 Sales__
+Phase 2: warehouse may be **linked** to channel partner by logical ref when `can_hold_stock`; Inventory remains owner of stock truth.
+
+__6.3 Sales (ProcurementSales commercial side)__
 
 Owned:
 
-Customer
+Customer (commercial profile as designed)
 
-Lead
-
-Opportunity
+Lead / Opportunity (until Marketing module owns CRM — interim may be Sales or future Marketing)
 
 Sales Order
 
-Sales Invoice Reference
+Sales Invoice Reference (commercial)
 
 Produces:
 
@@ -399,7 +416,9 @@ Consumes:
 
 InventoryChanged
 
-Accounting Rules
+Channel order-submit / referral events
+
+**Channel attribution:** SO may store logical `channel_partner_id` + `agreement_id`; ChannelPartner does not own SO rows.
 
 __6.4 Purchase__
 
@@ -433,11 +452,13 @@ Consumes:
 
 InventoryChanged
 
-Accounting Rules
+Channel production-request events
 
 Produces:
 
 ProductionCompleted.v1
+
+Logical channel attribution on production request/order allowed; Manufacturing owns the order.
 
 __6.6 Human Resource__
 
@@ -475,6 +496,50 @@ Identity
 
 Organization
 
+__6.8 Channel Partner (Operational Agency) — Layer 6__
+
+__Code module (planned):__ `ChannelPartner` / `App\Modules\ChannelPartner`
+
+__Responsibility__
+
+Tenant-scoped **operational channel** for marketing/sales of the **customer’s** products: partner identity, agreements, capability flags, commission/payout for operational deals, channel user mapping, portal-scoped financial self-service.
+
+__Owned Entities__
+
+- Channel Partner
+- Channel Partner User (map to Identity user_id)
+- Channel Agreement (+ capability set / versioning)
+- Channel Commission Rule
+- Channel Commission (snapshot)
+- Channel Payout
+- Channel contacts / documents / bank accounts / activity logs (channel domain)
+
+__Does NOT own__
+
+- Organization Company / Branch
+- Layer 3 SaaS `partners` tables
+- Sales Order, Production Order, Stock truth, Principal GL
+- End-customer master as SoR (Sales/MasterData)
+
+__Provides__
+
+- Channel Partner API
+- Agreement & capability API
+- Commission calculate / list / payout API
+- Events e.g. ChannelLeadReferred.v1, ChannelSalesOrderSubmitted.v1, ChannelProductionRequested.v1, ChannelCommissionEarned.v1, ChannelPayoutIssued.v1
+
+__Depends On (logical / contracts only)__
+
+- IdentityCore (users, `channel.*` permissions)
+- Organization (principal_company_id)
+- ProcurementSales / Manufacturing (create/refer documents owned there)
+- FinancialAccounting (consumes settlement events)
+- Inventory (Phase 2 depot link)
+
+__Docs__
+
+`06_Vertical_ERP_Modules/08_Channel_Partner_Agency/`
+
 __7. Ownership Matrix__
 
 __Entity Type__
@@ -493,7 +558,7 @@ Role
 
 Authorization
 
-Company
+Company / Branch
 
 Organization
 
@@ -509,7 +574,19 @@ Document
 
 Document Management
 
-Invoice
+Platform Partner (SaaS)
+
+Partner Layer (L3)
+
+Channel Partner (operational)
+
+**ChannelPartner (L6)**
+
+Channel Agreement / Commission / Payout
+
+**ChannelPartner (L6)**
+
+Invoice (GL)
 
 Accounting
 
@@ -525,7 +602,7 @@ Purchase Order
 
 Purchase
 
-BOM
+BOM / Production Order
 
 Manufacturing
 
@@ -548,3 +625,4 @@ __8. Final Rule__
 5. Dependency 
 6. Tenant Impact 
 
+**ChannelPartner baseline locked 2026-12-02** per ADD + Interaction Rules.

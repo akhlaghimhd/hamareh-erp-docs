@@ -1,16 +1,17 @@
 # ERP SaaS Module Dependency Map v2.0
 
-- **Version:** 1.0
-- **Last Updated:** 2026-08-18
+- **Version:** 2.1
+- **Last Updated:** 2026-12-02
 - **Category:** System Blueprint & Roadmaps
-- **Status:** Draft / Approved
+- **Status:** Approved
 - **Source:** HamarehERP Architecture Documentation
+- **Amendment:** ChannelPartner Layer 6 dependencies — 2026-12-02
 
 ---
 
 __ERP SaaS Module Dependency Map__
 
-__Version 2.0__
+__Version 2.1__
 
 __Status:__ Architectural Decision Document  
 __State:__ Consolidated Dependency Definition  
@@ -80,36 +81,19 @@ Identity نباید وابسته باشد به:
 - Sales 
 - Accounting 
 - Manufacturing 
+- ChannelPartner 
 
 __Rule 3__
 
 Business Moduleها فقط از Core و Foundation استفاده می‌کنند.
 
-مثال:
+Cross-business communication: **events / service contracts only** (no DB coupling).
 
-مجاز:
+__Rule 4 — ChannelPartner vs PartnerLayer__
 
-Inventory
-
- ↓
-
-Organization
-
- ↓
-
-Identity
-
-غیرمجاز:
-
-Inventory
-
- ↓
-
-Sales
-
- ↓
-
-Purchase
+- Layer 3 PartnerLayer must **not** depend on ChannelPartner.
+- ChannelPartner must **not** import Layer 3 partner tables or share commission schema.
+- Pattern reuse (agreement/rule/commission/payout) is conceptual only.
 
 __4. Global Dependency Graph__
 
@@ -119,15 +103,13 @@ __4. Global Dependency Graph__
 
                 |
 
-                |
-
       Subscription & Billing
 
                 |
 
-                |
-
         Payment Gateway
+
+        Partner Layer (L3 SaaS only)
 
                      ↓
 
@@ -169,6 +151,8 @@ __4. Global Dependency Graph__
 
        Project Management
 
+       **ChannelPartner (operational agency)**
+
 __5. SaaS Platform Dependencies__
 
 __Tenant Management__
@@ -189,11 +173,6 @@ Notification
 
 ERP Foundation
 
-Communication:
-
-- API 
-- Logical Reference 
-
 __Subscription & Billing__
 
 Depends On:
@@ -202,13 +181,7 @@ Tenant Management
 
 Used By:
 
-All Licensed Modules
-
-Responsibility:
-
-- Subscription State 
-- Feature Availability 
-- License Check 
+All Licensed Modules (feature packs)
 
 __Payment Gateway__
 
@@ -216,11 +189,17 @@ Depends On:
 
 Subscription & Billing
 
-Communication:
+__Partner Layer (L3)__
 
-InvoiceCreated.v1
+Depends On:
 
-PaymentSucceeded.v1
+Tenant / Identity (logical user map)
+
+Used By:
+
+SaaS admin / platform billing commission flows only
+
+Does **not** feed ERP ChannelPartner.
 
 __6. Identity Core Dependencies__
 
@@ -242,7 +221,7 @@ Session
 
 Used By:
 
-All Modules
+All Modules including ChannelPartner
 
 __Authorization__
 
@@ -254,9 +233,9 @@ Provides:
 
 Role
 
-Permission
+Permission (`channel.*` for portal)
 
-Scope Validation
+Scope Validation (principal staff)
 
 Used By:
 
@@ -274,7 +253,7 @@ Identity Core
 
 Used By:
 
-All ERP Modules
+All ERP Modules including ChannelPartner (`principal_company_id`)
 
 Provides:
 
@@ -302,6 +281,8 @@ Purchase
 
 Manufacturing
 
+ChannelPartner (currency, optional BP link)
+
 __Workflow Engine__
 
 Depends On:
@@ -312,7 +293,7 @@ Organization
 
 Used By:
 
-All Modules requiring Approval
+Modules requiring Approval (optional for channel referral accept)
 
 __Document Management__
 
@@ -350,6 +331,8 @@ Inventory
 
 Manufacturing
 
+ChannelPartner (settlement postings via events)
+
 Produces:
 
 JournalCreated.v1
@@ -374,6 +357,8 @@ Purchase
 
 Manufacturing
 
+ChannelPartner Phase 2 (depot link only)
+
 Produces:
 
 InventoryChanged.v1
@@ -395,6 +380,12 @@ Accounting
 Produces:
 
 SalesConfirmed.v1
+
+Consumes (events):
+
+ChannelSalesOrderSubmitted / referral accept flows
+
+Does **not** own Channel commission tables.
 
 __Purchase__
 
@@ -430,6 +421,10 @@ Produces:
 
 ProductionCompleted.v1
 
+Consumes:
+
+ChannelProductionRequested.v1
+
 __HR__
 
 Depends On:
@@ -437,14 +432,6 @@ Depends On:
 Identity
 
 Organization
-
-No dependency on:
-
-Accounting
-
-Inventory
-
-Sales
 
 __Project Management__
 
@@ -454,173 +441,133 @@ Identity
 
 Organization
 
-No dependency on Business Modules.
+__ChannelPartner (Layer 6)__
+
+Depends On:
+
+- IdentityCore (users, permissions)
+- Organization (principal company logical ref)
+- Master Data (currency; optional BP)
+- Document Management (optional attachments)
+
+Collaborates with (events / service contracts — **no DB dependency**):
+
+- Sales / ProcurementSales — agent SO, referral handoff, catalog/price read contracts
+- Manufacturing — production request
+- Accounting — commission/payout settlement consumption
+- Inventory — Phase 2 depot only
+
+Must **not** depend on:
+
+- PartnerLayer (L3) tables or APIs for operational commissions
+
+Produces:
+
+ChannelLeadReferred.v1
+
+ChannelSalesOrderSubmitted.v1
+
+ChannelProductionRequested.v1
+
+ChannelCommissionEarned.v1
+
+ChannelPayoutIssued.v1
+
+Used By:
+
+Sales, Manufacturing, Accounting (as consumers of events)
+
+Portal UI (channel self-service)
 
 __9. Forbidden Dependencies__
 
 موارد زیر ممنوع هستند:
 
-__Business To Business Direct Dependency__
+__Business To Business Direct Database Dependency__
 
 غیرمجاز:
 
-Sales
+ChannelPartner → Sales.orders FK
 
- ↓
-
-Inventory Database
+Sales → channel_commissions table query
 
 __Database Coupling__
 
 غیرمجاز:
 
-Sales.orders
-
-FK
-
-Inventory.stock
+Physical FK across Bounded Contexts
 
 __Circular Dependency__
 
 غیرمجاز:
 
-Sales
+Sales ↔ ChannelPartner module compile-time cycle; use events/contracts
 
- ↓
+__Layer mix__
 
-Accounting
+غیرمجاز:
 
- ↓
-
-Sales
+Merging L3 partners with L6 channel_partners schemas
 
 __10. Communication Strategy__
 
 __Query Operations__
 
-استفاده از:
-
-API Contract
-
-Service Interface
+API Contract / Service Interface
 
 مثال:
 
-Sales:
+Channel portal:
 
-"آیا مشتری اعتبار دارد؟"
+"کاتالوگ مجاز اصل؟"
 
-درخواست:
-
-Accounting Credit Service
+→ Principal catalog read service (owner module)
 
 __State Changes__
 
-استفاده از:
-
-Domain Event
+Domain / Integration Event
 
 مثال:
+
+ChannelSalesOrderSubmitted.v1
+
+        ↓
+
+Sales accepts & owns SO
+
+        ↓
 
 SalesConfirmed.v1
 
         ↓
 
-Inventory
-
-        ↓
-
-Accounting
+Channel commission engine (if rules match)
 
 __11. Development Order__
 
-__Phase 0__
+__Phase 0__ Infrastructure
 
-Infrastructure
+__Phase 1__ SaaS Core (L1–L4)
 
-شامل:
+__Phase 2__ ERP Foundation (L5)
 
-- Repository 
-- Docker 
-- CI/CD 
-- Base Application 
+__Phase 3__ Business Modules
 
-__Phase 1__
+Historical order kept; **ChannelPartner** slots after Identity + Organization are stable and can proceed in parallel with Sales/Manufacturing API contracts:
 
-SaaS Core
-
-ترتیب:
-
-1. Tenant Management 
-2. Identity 
-3. Authorization 
-4. Subscription 
-5. Billing 
-6. Notification 
-7. Audit 
-
-__Phase 2__
-
-ERP Foundation
-
-ترتیب:
-
-1. Organization 
-2. Master Data 
-3. Document Management 
-4. Workflow 
-
-__Phase 3__
-
-Business Modules
-
-ترتیب:
-
-__1. Accounting__
-
-دلیل:
-
-مرجع مالی تمام عملیات.
-
-__2. Inventory__
-
-دلیل:
-
-وابستگی عملیاتی بالا.
-
-__3. Sales__
-
-__4. Purchase__
-
-__5. Manufacturing__
-
-__6. HR__
-
-__7. Project Management__
+1. Accounting (financial backbone)
+2. Inventory
+3. Sales / Purchase
+4. Manufacturing
+5. **ChannelPartner Phase 1** (agreement, capabilities, commission, referral/agent handoff)
+6. HR / Project as needed
+7. ChannelPartner Phase 2 (depot, margin, self-invoice)
 
 __12. Future Evolution Path__
 
-معماری فعلی:
-
-Modular Monolith
-
-مسیر آینده:
-
-Modular Monolith
-
-        ↓
-
-Service Oriented Architecture
-
-        ↓
-
-Microservices
-
-بدون بازطراحی کامل.
+Modular Monolith → SOA → Microservices without redesign of ownership boundaries.
 
 __13. Final Dependency Statement__
-
-قانون نهایی:
 
 Platform
 
@@ -634,11 +581,10 @@ Foundation
 
     ↓
 
-Business Modules
+Business Modules (including ChannelPartner)
 
     ↓
 
 Extensions
 
 هیچ توسعه‌ای خارج از این مسیر مجاز نیست.
-

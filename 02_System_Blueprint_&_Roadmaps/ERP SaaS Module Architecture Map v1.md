@@ -1,19 +1,20 @@
 # ERP SaaS Module Architecture Map v1
 
-- **Version:** 1.1
-- **Last Updated:** 2026-08-29
+- **Version:** 1.2
+- **Last Updated:** 2026-12-02
 - **Category:** System Blueprint & Roadmaps
 - **Status:** Approved (aligned with ADD_Layer_Module_Code_Mapping_v1.0)
 - **Source:** HamarehERP Architecture Documentation
+- **Amendment:** ChannelPartner listed under Layer 6 — 2026-12-02
 
 ---
 
-__ERP SaaS Module Architecture Map v1.1__
+__ERP SaaS Module Architecture Map v1.2__
 
 __وضعیت سند__
 
 __عنوان:__ نقشه معماری ماژول‌های ERP SaaS  
-__نسخه:__ 1.1  
+__نسخه:__ 1.2  
 __هدف:__ تعریف ساختار کلان ماژول‌های سیستم، مرزبندی مسئولیت‌ها، ترتیب توسعه و وابستگی بین بخش‌ها
 
 **شماره‌گذاری لایه‌ها:** طبق  
@@ -45,7 +46,7 @@ __2.3 Tenant Isolation__
 
 در داده‌های عملیاتی مشتری: `tenant_id` الزامی. نشت اطلاعات بین مشتریان خط قرمز است.
 
-__3. ساختار کلان لایه‌ها (قفل‌شده 2026-08-29)__
+__3. ساختار کلان لایه‌ها (قفل‌شده 2026-08-29; Channel 2026-12-02)__
 
 __Layer 1: SaaS Platform Business__
 
@@ -66,9 +67,10 @@ __Layer 2: SaaS Admin__
 - Notification Center (پلتفرم)
 - Support & Ticketing
 
-__Layer 3: Partner & Affiliate__
+__Layer 3: Partner & Affiliate (SaaS platform only)__
 
-- Partners، assignments، commissions، payouts
+- Partners، assignments، commissions، payouts for **selling Hamareh SaaS**
+- **Not** tenant operational agency (see Layer 6 ChannelPartner)
 
 __Layer 4: Identity & Access Core__
 
@@ -87,9 +89,11 @@ __Layer 5: ERP Foundation__
 - Document Management (`DocumentManagement`)
 - Workflow Engine (آینده)
 
+Branch ≠ Channel Partner.
+
 __Layer 6: ERP Business Modules__
 
-ترتیب پیشنهادی توسعه:
+ترتیب پیشنهادی توسعه (به‌روز ۲۰۲۶-۱۲-۰۲):
 
 1. Accounting & Finance
 2. Inventory & Warehouse
@@ -97,6 +101,9 @@ __Layer 6: ERP Business Modules__
 4. Human Resource
 5. Manufacturing
 6. Project Management
+7. **Channel Partner / Operational Agency** (`ChannelPartner`) — capability-based agency; commission/referral Phase 1; depot/margin Phase 2
+
+Docs: `06_Vertical_ERP_Modules/08_Channel_Partner_Agency/`
 
 __Layer 7: Extensions & Integrations__
 
@@ -117,7 +124,7 @@ __Phase 1__ SaaS Core: Layer 1–4 (Platform Business، Admin، Partner در ح�
 
 __Phase 2__ ERP Foundation: Layer 5
 
-__Phase 3__ ERP Business Modules: Layer 6
+__Phase 3__ ERP Business Modules: Layer 6 (including ChannelPartner after Org + Sales contracts)
 
 __Phase 4__ Enterprise / Extensions: Layer 7
 

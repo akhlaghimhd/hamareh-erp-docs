@@ -1,6 +1,6 @@
 # ADD: Layer Numbering & Code Module Mapping v1.0
 
-- **Version:** 1.4
+- **Version:** 1.5
 - **Last Updated:** 2026-12-02
 - **Category:** System Blueprint & Roadmaps
 - **Status:** Locked (Architectural Decision Document)
@@ -45,8 +45,8 @@ Layer 7  Extensions & Integrations (future)
 | **3** | Partner & Affiliate | `App\Modules\PartnerLayer` (migrations under `database/migrations/partner_layer`) | **SaaS platform** partner network, commissions, payouts (not tenant product channel) |
 | **4** | Identity & Access Core | `App\Modules\IdentityCore` | User, credential, profile, tenant membership, role, permission, scope |
 | **5** | ERP Foundation | `Organization`, `MasterData`, `DocumentManagement` | Org structure, shared master data, documents |
-| **6** | ERP Business Modules | `Accounting`, `ProcurementSales`, `Manufacturing`, `HrManagement`, `ProjectManagement`, `Inventory`, `Workflow`, **`ChannelPartner` (planned)** | Vertical bounded contexts + Workflow + **operational channel/agency** |
-| **7** | Extensions & Integrations | future | BI, mobile, external integrations |
+| **6** | ERP Business Modules | `Accounting`, `ProcurementSales`, `Manufacturing`, `HrManagement`, `ProjectManagement`, `Inventory`, `Workflow`, **`ChannelPartner` (planned)**, **`Marketing` (planned)** | Vertical bounded contexts + Workflow + operational channel + CRM lead domain |
+| **7** | Extensions & Integrations | future | BI, mobile, external integrations; optional Communication inbox |
 
 ### Layer 5 sub-modules (Foundation)
 
@@ -57,7 +57,8 @@ Layer 7  Extensions & Integrations (future)
 | Document Management | `App\Modules\DocumentManagement` |
 
 **Rule:** Organization is **not** part of Identity. Identity owns access; Organization owns structural entities.  
-**Rule:** Operational agency/channel is **not** an Organization Branch and **not** Layer 3 PartnerLayer.
+**Rule:** Operational agency/channel is **not** an Organization Branch and **not** Layer 3 PartnerLayer.  
+**Rule:** Lead/Opportunity SoR is **Marketing**, not ChannelPartner and not permanent ownership under Sales.
 
 ### Layer 6 note – Workflow Engine
 
@@ -69,6 +70,14 @@ Workflow Engine (`App\Modules\Workflow`) was originally planned under Layer 5 bu
 - Code module (planned): `App\Modules\ChannelPartner`
 - Tenant-scoped channel for **customer product** marketing/sales agencies (capability-based agreements, commission/margin).
 - Distinct from Layer 3 `PartnerLayer` (Hamareh SaaS resellers only).
+
+### Layer 6 note – Marketing (CRM Lead domain)
+
+- Docs: `06_Vertical_ERP_Modules/09_Marketing/`
+- Code module (planned): `App\Modules\Marketing`
+- Owns Lead, pipeline stages, activities, light campaigns; handoff to Sales/Manufacturing/Channel via events.
+- ERP-centric (Odoo/Dynamics-like), not Salesforce Marketing Cloud clone.
+- Messaging: P1 manual log; P2 SMS; P3 official WhatsApp/Telegram; unified Inbox preferred as future Communication module.
 
 ---
 
@@ -83,6 +92,7 @@ Workflow Engine (`App\Modules\Workflow`) was originally planned under Layer 5 bu
 | File «ERP Core Identity Organization Layer» | **Retired 2026-08-29** | `Database Layer 4 - Identity & Access Core.md` |
 | Workflow under Layer 5 (future) | **Superseded 2026-09-10** | Workflow = **Layer 6** (`App\Modules\Workflow`) |
 | Putting tenant product agency under Layer 3 or Branch | **Rejected 2026-12-02** | Layer 6 `ChannelPartner` |
+| Permanent Lead ownership under Sales only | **Superseded 2026-12-02** | Layer 6 `Marketing` |
 
 ---
 
@@ -95,7 +105,7 @@ Workflow Engine (`App\Modules\Workflow`) was originally planned under Layer 5 bu
 | `04_SaaS_Core_Platform_Layers/Layer_3_Partner_Affiliate/` | Layer 3 |
 | `05_Identity_&_Master_Data_Layer/Layer_4_Identity_Core/` | Layer 4 (Identity only) |
 | `05_Identity_&_Master_Data_Layer/Layer_5_Master_Data_Tables/` | Layer 5 (Master Data) |
-| `06_Vertical_ERP_Modules/` | Layer 6 (including Workflow + Channel Partner) |
+| `06_Vertical_ERP_Modules/` | Layer 6 (including Workflow + Channel Partner + Marketing) |
 
 Canonical DB filenames:
 
@@ -109,7 +119,7 @@ Canonical DB filenames:
 | Logical DB | Layers |
 |------------|--------|
 | `hamareh_saas_core` | Layer 1, 2, 3, 4 (platform + identity) |
-| `hamareh_erp_tenants` | Layer 5, 6 (foundation + verticals + Workflow + ChannelPartner) |
+| `hamareh_erp_tenants` | Layer 5, 6 (foundation + verticals + Workflow + ChannelPartner + Marketing) |
 
 *(Physical deployment may start as a single PostgreSQL instance; logical ownership remains as above.)*
 
@@ -117,9 +127,9 @@ Canonical DB filenames:
 
 ## 6. Decision Rules
 
-1. When documents disagree on layer numbers, **this ADD wins**.
-2. When documents disagree on module placement, **code module ownership + Ownership Matrix** wins for entities; layer number still follows this ADD.
-3. New modules must declare: Layer number, official name, code module path, table owner.
+1. When documents disagree on layer numbers, **this ADD wins**.  
+2. When documents disagree on module placement, **code module ownership + Ownership Matrix** wins for entities; layer number still follows this ADD.  
+3. New modules must declare: Layer number, official name, code module path, table owner.  
 4. Amendments require a new ADD version and update of Consolidated Blueprint + Module Architecture Map.
 
 ---
@@ -135,7 +145,8 @@ Layer 5  ERP Foundation             → Organization + MasterData + DocumentMana
 Layer 6  ERP Business Modules       → Accounting + ProcurementSales + Manufacturing
                                       + HrManagement + ProjectManagement + Inventory
                                       + Workflow + ChannelPartner (planned)
-Layer 7  Extensions & Integrations  → future
+                                      + Marketing (planned)
+Layer 7  Extensions & Integrations  → future (+ optional Communication inbox)
 ```
 
-**Status: Locked — 2026-12-02 (v1.4 — ChannelPartner added under Layer 6)**
+**Status: Locked — 2026-12-02 (v1.5 — Marketing added under Layer 6)**

@@ -1,10 +1,26 @@
 # Database Layer 3 - Partner Layer
 
-- **Version:** 1.1
-- **Last Updated:** 2026-09-09
+- **Version:** 1.2
+- **Last Updated:** 2026-12-02
 - **Category:** SaaS Core Platform Layers
 - **Status:** Approved
 - **Source:** HamarehERP Architecture Documentation
+
+---
+
+## Boundary note (LOCKED 2026-12-02)
+
+**This layer is only for partners who sell the Hamareh SaaS platform** (affiliate / reseller / implementation / service partners of the platform).
+
+| Concern | Owner |
+|---------|--------|
+| SaaS platform partner, platform invoice commission, partner portal for Hamareh sales | **Layer 3 — this document** |
+| Tenant **operational** agency / channel (marketing & sales of the **customer’s** products, referral to principal, agent SO, production request, operational commission) | **Layer 6 — `ChannelPartner`** |
+| Internal company / branch | **Organization (Layer 5)** |
+
+Do **not** extend these `partners` / `partner_commissions` tables for ERP customer channel scenarios.  
+Pattern (agreement → rule → commission → payout) may be **reused conceptually** in Layer 6 with **separate** tables and module.  
+Docs: `06_Vertical_ERP_Modules/08_Channel_Partner_Agency/`.
 
 ---
 
@@ -21,6 +37,8 @@
 -- SaaS Partner / Affiliate Management Layer
 
 -- Separated from Layer 5 Business Partner Master Data
+
+-- Separated from Layer 6 ChannelPartner (operational agency)
 
 -- ============================================================================
 

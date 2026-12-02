@@ -1,11 +1,12 @@
 # ADD: Channel Partner (Operational Agency) Architecture v1.0
 
-- **Version:** 1.0
+- **Version:** 1.1
 - **Last Updated:** 2026-12-02
 - **Category:** Vertical ERP Modules (Layer 6)
 - **Status:** Approved (product decisions locked for Phase 1)
 - **Code module (planned):** `App\Modules\ChannelPartner`
 - **Project:** HamarehERP SaaS Platform
+- **Amendment:** Lead SoR → Marketing (`09_Marketing`) — 2026-12-02
 
 ---
 
@@ -25,6 +26,7 @@ This is **not** Layer 3 SaaS PartnerLayer (platform resellers of Hamareh itself)
 | Internal org unit (company, branch) | `Organization` (Layer 5) | Agency is not a Branch |
 | Generic customer/supplier master | `MasterData` Business Partner | Channel is role + contract + capabilities |
 | End-customer sales order ownership | `ProcurementSales` | Channel may create/refer; Sales owns SO |
+| **Lead / Opportunity SoR** | **`Marketing` (Layer 6)** | Channel may create/own via Marketing API + capabilities |
 | Stock movements | `Inventory` | Channel may hold depot only if capability on |
 | Platform invoice commission | PartnerLayer | Operational commission on SO/invoice/production events |
 
@@ -97,7 +99,7 @@ Phase 1 product focus: **Referral + Agent (commission)** with path to enable dep
 | Channel partner, users map, agreements, rules, commissions, payouts, partner bank/docs/contacts | **ChannelPartner** |
 | User, role, permission | IdentityCore |
 | Principal company | Organization |
-| Lead / opportunity (when Marketing module exists) | Marketing (future) or interim under Channel/Sales boundary in Phase 1 design note |
+| **Lead / opportunity / campaign / activities** | **Marketing** |
 | Sales order, customer commercial profile | ProcurementSales |
 | Production order | Manufacturing |
 | Stock / warehouse for depot | Inventory (warehouse linked to partner by logical ref) |
@@ -113,13 +115,14 @@ Communication: logical UUID references + domain/integration events only. No phys
 - Permissions under `channel.*` (not `partner.*` of Layer 3)  
 - Data visibility limited to own partner + allowed principal context  
 - Holding Scope rules still apply for principal-side staff; channel user is not a substitute for Delegated Admin of a subsidiary  
+- Lead visibility for channel users enforced in **Marketing** by `owner_channel_partner_id` + agreement flags  
 
 ---
 
 ## 7. Relation to Marketing / Sales / Manufacturing
 
 ```
-Lead (owner: channel or company)
+Lead (owner module: Marketing; may be owned by channel user/partner)
   → qualify / register deal
   → route by product & capabilities:
        refer to principal | SO for principal | production request on principal | own SO (if reseller)
@@ -127,6 +130,8 @@ Lead (owner: channel or company)
   → commissionable event
   → commission + payout
 ```
+
+See: `06_Vertical_ERP_Modules/09_Marketing/` for Lead tables, phases, and messaging stance.
 
 Financial transparency report (deal level): revenue, execution cost (production/contractor), channel share — assembled from events, not one mixed table.
 
@@ -136,9 +141,9 @@ Financial transparency report (deal level): revenue, execution cost (production/
 
 | Phase | Scope |
 |-------|--------|
-| **P1** | Partner + agreement + capabilities + commission engine + payout; referral/agent paths; principal company link; permissions |
+| **P1** | Partner + agreement + capabilities + commission engine + payout; referral/agent paths; principal company link; permissions; **uses Marketing Lead API** |
 | **P2** | Depot/stock, retail/wholesale margin trade, partner self-billing to end customer, split commission, hard territory |
-| **P3** | Full marketing module integration, advanced deal registration conflict, multi-tier channel tree if required |
+| **P3** | Advanced deal registration conflict, multi-tier channel tree if required |
 
 ---
 
@@ -149,6 +154,8 @@ Financial transparency report (deal level): revenue, execution cost (production/
 | This ADD | `06_Vertical_ERP_Modules/08_Channel_Partner_Agency/` |
 | Capability matrix | `Channel_Capability_Matrix_v1.0.md` |
 | Table definitions | `Channel_Table_Definitions_v1.0.md` |
+| Interaction rules | `Channel_Principal_Interaction_Rules_v1.0.md` |
+| Marketing (Lead SoR) | `06_Vertical_ERP_Modules/09_Marketing/` |
 | Code (planned) | `app/Modules/ChannelPartner` |
 | Migrations | tenant DB / Layer 6 naming convention |
 
@@ -160,6 +167,7 @@ Financial transparency report (deal level): revenue, execution cost (production/
 2. Design is **capability-based and agreement-versioned** (dynamic over time).  
 3. Commission/payout **pattern** is inspired by PartnerLayer; **data and module are separate**.  
 4. Phase 1 prioritizes commission/agent + referral; depot and independent resale are enabled by flags later.  
-5. Channel partner may manage **own operational financial documents** within capability scope; not principal’s full ledger.
+5. Channel partner may manage **own operational financial documents** within capability scope; not principal’s full ledger.  
+6. **Lead SoR is Marketing** (v1.1); Channel does not store parallel lead master.
 
 **Status: Approved for documentation baseline — implementation follows this ADD.**

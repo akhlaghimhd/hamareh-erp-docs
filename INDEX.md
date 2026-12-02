@@ -31,6 +31,8 @@ Do **not** use superseded numbering (e.g. Identity as Layer 2 from older Bluepri
 - [**Project Debt Register v1.0 (SSOT بدهی‌ها)**](./02_System_Blueprint_&_Roadmaps/Project_Debt_Register_v1.0.md)
 - [Consolidated Blueprint v2.1](./02_System_Blueprint_&_Roadmaps/ERP%20SaaS%20Architecture%20Consolidated%20Blueprint%20v2.0.md)
 - [Module Architecture Map v1.1](./02_System_Blueprint_&_Roadmaps/ERP%20SaaS%20Module%20Architecture%20Map%20v1.md)
+- [Module Boundary Definition v2.0](./02_System_Blueprint_&_Roadmaps/ERP%20SaaS%20Module%20Boundary%20Definition%20v2.0.md)
+- [Module Dependency Map v2.0](./02_System_Blueprint_&_Roadmaps/ERP%20SaaS%20Module%20Dependency%20Map%20v2.0.md)
 - [System Architecture Blueprint](./02_System_Blueprint_&_Roadmaps/ERP%20SaaS%20System%20Architecture%20Blueprint.md)
 - Other maps and roadmaps in [02_System_Blueprint_&_Roadmaps](./02_System_Blueprint_&_Roadmaps/)
 
@@ -64,6 +66,7 @@ Do **not** use superseded numbering (e.g. Identity as Layer 2 from older Bluepri
   - [ADD Architecture v1.0](./06_Vertical_ERP_Modules/08_Channel_Partner_Agency/ADD_Channel_Partner_Architecture_v1.0.md)
   - [Capability Matrix v1.0](./06_Vertical_ERP_Modules/08_Channel_Partner_Agency/Channel_Capability_Matrix_v1.0.md)
   - [Table Definitions v1.0](./06_Vertical_ERP_Modules/08_Channel_Partner_Agency/Channel_Table_Definitions_v1.0.md)
+  - [Principal Interaction Rules v1.0](./06_Vertical_ERP_Modules/08_Channel_Partner_Agency/Channel_Principal_Interaction_Rules_v1.0.md)
 
 ---
 *Last Updated: 2026-12-02*

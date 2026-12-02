@@ -1,7 +1,7 @@
 # ADD: Layer Numbering & Code Module Mapping v1.0
 
-- **Version:** 1.3
-- **Last Updated:** 2026-09-10
+- **Version:** 1.4
+- **Last Updated:** 2026-12-02
 - **Category:** System Blueprint & Roadmaps
 - **Status:** Locked (Architectural Decision Document)
 - **Project:** HamarehERP SaaS Platform
@@ -42,10 +42,10 @@ Layer 7  Extensions & Integrations (future)
 |-------|---------------|----------------|----------------|
 | **1** | SaaS Platform Business | `App\Modules\SaasPlatform` | Tenant, plans, subscription, platform billing, wallet, coupons |
 | **2** | SaaS Admin | `App\Modules\SaasAdmin` | Platform admin IAM, audit, system settings, notifications, support |
-| **3** | Partner & Affiliate | `App\Modules\PartnerLayer` (migrations under `database/migrations/partner_layer`) | Partner network, commissions, payouts |
+| **3** | Partner & Affiliate | `App\Modules\PartnerLayer` (migrations under `database/migrations/partner_layer`) | **SaaS platform** partner network, commissions, payouts (not tenant product channel) |
 | **4** | Identity & Access Core | `App\Modules\IdentityCore` | User, credential, profile, tenant membership, role, permission, scope |
 | **5** | ERP Foundation | `Organization`, `MasterData`, `DocumentManagement` | Org structure, shared master data, documents |
-| **6** | ERP Business Modules | `Accounting`, `ProcurementSales`, `Manufacturing`, `HrManagement`, `ProjectManagement`, `Inventory`, `Workflow` | Vertical bounded contexts + Workflow Engine |
+| **6** | ERP Business Modules | `Accounting`, `ProcurementSales`, `Manufacturing`, `HrManagement`, `ProjectManagement`, `Inventory`, `Workflow`, **`ChannelPartner` (planned)** | Vertical bounded contexts + Workflow + **operational channel/agency** |
 | **7** | Extensions & Integrations | future | BI, mobile, external integrations |
 
 ### Layer 5 sub-modules (Foundation)
@@ -56,11 +56,19 @@ Layer 7  Extensions & Integrations (future)
 | Master Data | `App\Modules\MasterData` |
 | Document Management | `App\Modules\DocumentManagement` |
 
-**Rule:** Organization is **not** part of Identity. Identity owns access; Organization owns structural entities.
+**Rule:** Organization is **not** part of Identity. Identity owns access; Organization owns structural entities.  
+**Rule:** Operational agency/channel is **not** an Organization Branch and **not** Layer 3 PartnerLayer.
 
 ### Layer 6 note – Workflow Engine
 
 Workflow Engine (`App\Modules\Workflow`) was originally planned under Layer 5 but has been fully implemented and is owned by Layer 6 (ERP Business Modules). All workflow tables live in the tenant DB and are versioned under L6-WF-*.
+
+### Layer 6 note – Channel Partner (Operational Agency)
+
+- Docs: `06_Vertical_ERP_Modules/08_Channel_Partner_Agency/`
+- Code module (planned): `App\Modules\ChannelPartner`
+- Tenant-scoped channel for **customer product** marketing/sales agencies (capability-based agreements, commission/margin).
+- Distinct from Layer 3 `PartnerLayer` (Hamareh SaaS resellers only).
 
 ---
 
@@ -74,6 +82,7 @@ Workflow Engine (`App\Modules\Workflow`) was originally planned under Layer 5 bu
 | Blueprint v2.0 old: Business modules = Layer 4 | **Superseded** | Business = **Layer 6** |
 | File «ERP Core Identity Organization Layer» | **Retired 2026-08-29** | `Database Layer 4 - Identity & Access Core.md` |
 | Workflow under Layer 5 (future) | **Superseded 2026-09-10** | Workflow = **Layer 6** (`App\Modules\Workflow`) |
+| Putting tenant product agency under Layer 3 or Branch | **Rejected 2026-12-02** | Layer 6 `ChannelPartner` |
 
 ---
 
@@ -86,7 +95,7 @@ Workflow Engine (`App\Modules\Workflow`) was originally planned under Layer 5 bu
 | `04_SaaS_Core_Platform_Layers/Layer_3_Partner_Affiliate/` | Layer 3 |
 | `05_Identity_&_Master_Data_Layer/Layer_4_Identity_Core/` | Layer 4 (Identity only) |
 | `05_Identity_&_Master_Data_Layer/Layer_5_Master_Data_Tables/` | Layer 5 (Master Data) |
-| `06_Vertical_ERP_Modules/` | Layer 6 (including Workflow) |
+| `06_Vertical_ERP_Modules/` | Layer 6 (including Workflow + Channel Partner) |
 
 Canonical DB filenames:
 
@@ -100,7 +109,7 @@ Canonical DB filenames:
 | Logical DB | Layers |
 |------------|--------|
 | `hamareh_saas_core` | Layer 1, 2, 3, 4 (platform + identity) |
-| `hamareh_erp_tenants` | Layer 5, 6 (foundation + verticals + Workflow) |
+| `hamareh_erp_tenants` | Layer 5, 6 (foundation + verticals + Workflow + ChannelPartner) |
 
 *(Physical deployment may start as a single PostgreSQL instance; logical ownership remains as above.)*
 
@@ -120,11 +129,13 @@ Canonical DB filenames:
 ```
 Layer 1  SaaS Platform Business     → SaasPlatform
 Layer 2  SaaS Admin                 → SaasAdmin
-Layer 3  Partner & Affiliate        → PartnerLayer
+Layer 3  Partner & Affiliate        → PartnerLayer (SaaS platform only)
 Layer 4  Identity & Access Core     → IdentityCore
 Layer 5  ERP Foundation             → Organization + MasterData + DocumentManagement
-Layer 6  ERP Business Modules       → Accounting + ProcurementSales + Manufacturing + HrManagement + ProjectManagement + Inventory + Workflow
+Layer 6  ERP Business Modules       → Accounting + ProcurementSales + Manufacturing
+                                      + HrManagement + ProjectManagement + Inventory
+                                      + Workflow + ChannelPartner (planned)
 Layer 7  Extensions & Integrations  → future
 ```
 
-**Status: Locked — 2026-09-10 (v1.3 — Workflow moved to Layer 6)**
+**Status: Locked — 2026-12-02 (v1.4 — ChannelPartner added under Layer 6)**

@@ -42,7 +42,7 @@ Do **not** use superseded numbering (e.g. Identity as Layer 2 from older Bluepri
 ### 4. SaaS Core Platform Layers (Database)
 - [Layer 1: SaaS Platform Business](./04_SaaS_Core_Platform_Layers/Layer_1_SaaS_Platform_Business/Database%20Layer%201%20-%20SaaS%20Platform%20Business%20Layer.md)
 - [Layer 2: SaaS Admin](./04_SaaS_Core_Platform_Layers/Layer_2_SaaS_Admin/Database%20Layer%202%20-%20SaaS%20Admin%20Layer.md)
-- [Layer 3: Partner & Affiliate](./04_SaaS_Core_Platform_Layers/Layer_3_Partner_Affiliate/Database%20Layer%203%20-%20Partner%20Layer.md)
+- [Layer 3: Partner & Affiliate (SaaS platform only)](./04_SaaS_Core_Platform_Layers/Layer_3_Partner_Affiliate/Database%20Layer%203%20-%20Partner%20Layer.md)
 
 ### 5. Identity & Master Data / Foundation
 - [Layer 4: Identity & Access Core](./05_Identity_&_Master_Data_Layer/Layer_4_Identity_Core/Database%20Layer%204%20-%20Identity%20%26%20Access%20Core.md)
@@ -58,6 +58,12 @@ Do **not** use superseded numbering (e.g. Identity as Layer 2 from older Bluepri
 - [Procurement & Sales](./06_Vertical_ERP_Modules/03_Procurement_&_Sales/)
 - [Financial Accounting](./06_Vertical_ERP_Modules/04_Financial_Accounting/)
 - [Manufacturing & Production](./06_Vertical_ERP_Modules/05_Manufacturing_&_Production/)
+- [HR Module](./06_Vertical_ERP_Modules/06_HR_Module/)
+- [Project Management](./06_Vertical_ERP_Modules/07_Project_Management_Module/)
+- [**Channel Partner / Operational Agency**](./06_Vertical_ERP_Modules/08_Channel_Partner_Agency/) — not Layer 3; not Organization Branch
+  - [ADD Architecture v1.0](./06_Vertical_ERP_Modules/08_Channel_Partner_Agency/ADD_Channel_Partner_Architecture_v1.0.md)
+  - [Capability Matrix v1.0](./06_Vertical_ERP_Modules/08_Channel_Partner_Agency/Channel_Capability_Matrix_v1.0.md)
+  - [Table Definitions v1.0](./06_Vertical_ERP_Modules/08_Channel_Partner_Agency/Channel_Table_Definitions_v1.0.md)
 
 ---
-*Last Updated: 2026-10-06*
+*Last Updated: 2026-12-02*

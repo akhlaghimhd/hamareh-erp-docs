@@ -1,50 +1,59 @@
 # ADD 05 Inventory Domain Architecture
 
-- **Version:** 1.0
-- **Last Updated:** 2026-08-18
+- **Version:** 1.1
+- **Last Updated:** 2026-12-03
 - **Category:** Vertical ERP Modules
-- **Status:** Draft / Approved
+- **Status:** Approved (aligned)
 - **Source:** HamarehERP Architecture Documentation
+- **Alignment note (2026-12-03):** Product definition ownership moved to **ProductCatalog** (ADR-MD-001 Accepted, Boundary v2.3, Ownership Matrix v1.2). Inventory no longer owns Item Master Catalog. `inv_items` (or equivalent) is deprecated as definition source; stock balances, movements, batches and locations reference `product_variant_id` from ProductCatalog. This ADD remains valid for logistics and stock truth.
 
 ---
 
 __سند معماری دامنه (Domain Architecture Document)__
 
 __کد سند:__ ADD-05  
-__عنوان:__ معماری کلان دامنه مدیریت انبار، کالا و لجستیک چندمستأجری  
+__عنوان:__ معماری کلان دامنه مدیریت انبار و لجستیک چندمستأجری  
 __بخش بالادستی:__ 06_Technical_Architecture  
-__وضعیت:__ ❄️ فریز شده (Approved & Frozen)
+__وضعیت:__ Approved (aligned with ProductCatalog)
 
 __۱. مرزبندی دامنه و موجودیت‌های اصلی (Domain Boundaries & Aggregates)__
 
-ماژول انبار یک زیرسیستم کاملاً ایزوله در لایه بک‌اَند است. این ماژول بر اساس اصول Domain-Driven Design (DDD) به دو کانتکست مجزا تقسیم می‌شود:
+ماژول انبار یک زیرسیستم کاملاً ایزوله در لایه بک‌اَند است. بر اساس اصول DDD و تصمیم ADR-MD-001:
 
-- __هسته توصیفی کالا (Item Master Catalog):__ ردیابی شناسه کالاها، بارکدها و پالت‌ها. این بخش از متادیتای پویای JSONB (جدول master_data_values لایه ۵) برای ذخیره ویژگی‌های متغیر کالاها (مثل سایز، رنگ، برند) بدون دستکاری شِما استفاده می‌کند.
-- __هسته تراکنشی انبار (Logistics Transactions):__ ردیابی مکان‌های فیزیکی (warehouses و locations) و اسناد جابجایی کالا (حواله خروج، رسید ورود، سند انتقال و انبارگردانی).
+- __تعریف محصول (Product Definition):__ متعلق به **ProductCatalog** است (ProductTemplate, ProductVariant, Attribute, Packaging, Kind flags, Bundle). Inventory حق ایجاد جدول موازی item/product ندارد.
+- __هسته تراکنشی انبار (Logistics & Stock Truth):__ ردیابی مکان‌های فیزیکی (warehouses و locations)، موجودی (stock_balances)، رزرو، اسناد جابجایی (حواله، رسید، انتقال، انبارگردانی)، بچ و سریال. تمام این جداول به `product_variant_id` (مرجع منطقی) ارجاع می‌دهند.
 
 __۲. توپولوژی و جریان عبور داده‌ها (Data Flow Architecture)__
 
-[Sales / Procurement Module] ➔ ثبت سفارش خرید یا فاکتور فروش رسمی
+[Sales / OrderManagement] ➔ ثبت سفارش  
+             ↓ (رویداد منطقی)  
+[Inventory] ➔ بررسی موجودی، رزرو، ایجاد سند لجستیک  
+             ↓  
+[PostgreSQL] ➔ ثبت با شرط tenant_id (+ company_id در اسناد عملیاتی)
 
-             ↓ (تولید سیگنال منطقی و ناهمگام)
-
-[Laravel internal Event Bus] ➔ شلیک رویداد InventoryReservationRequested
-
-             ↓
-
-[Inventory Core Module] ➔ بررسی موجودی زنده انبار و قفل کردن موقت کالا در دیتابیس
-
-             ↓
-
-[PostgreSQL 18 Engine] ➔ ثبت سند حواله/رسید فیزیکی با شرط صلب WHERE tenant_id = X
+ProductCatalog فقط تأمین‌کننده تعریف Variant است؛ Inventory مالک موجودی و حرکت است.
 
 __۳. قوانین حاکمیتی و خطوط قرمز دیتابیس (Database Enforced Rules)__
 
-1. __ایزوله‌سازی ۱۰۰٪ مستأجران (SaaS Isolation):__ تمام جداول تراکنشی و تعریفی انبار اجباراً ستون tenant_id را دارا خواهند بود. ایندکس‌های منحصر‌به‌فرد بارکدها و کدهای کالا باید ترکیبی با شناسه تننت باشند (UNIQUE(tenant_id, item_code) WHERE deleted_at IS NULL) تا دو شرکت مختلف بتوانند کالاهایی با کدهای کاملاً مشابه داشته باشند.
-2. __ارتباط غیرفیزیکی با ماژول‌های دیگر (Loose Coupling):__ هیچ جدول فیزیکی در ماژول انبار حق داشتن کلید خارجی (Foreign Key) فیزیکی به لایه‌های فروش، خرید یا حسابداری را ندارد. اتصالات کاملاً منطقی و از طریق شناسه‌های UUID (مانند فیلد source_document_id UUID) برقرار می‌شوند.
-3. __جامعیت ارزش‌گذاری کالا:__ تمام مقادیر عددی تعداد کالاها، ظرفیت قفسه‌ها و مبالغ ارزش‌گذاری انبار (مثل روش FIFO یا میانگین موزون) باید از نوع داده بسیار دقیق __NUMERIC(20,4)__ استفاده کنند تا از رند شدن و مغایرت‌های مقداری جلوگیری شود.
+1. __ایزوله‌سازی ۱۰۰٪ مستأجران:__ تمام جداول تراکنشی انبار ستون tenant_id دارند. ایندکس‌های یونیک ترکیبی با tenant_id.
+2. __ارتباط غیرفیزیکی با ماژول‌های دیگر:__ هیچ Foreign Key فیزیکی به Sales، Purchase، Accounting یا ProductCatalog وجود ندارد. ارجاع فقط از طریق UUID منطقی (`product_variant_id`, `source_document_id`).
+3. __دقت عددی:__ مقادیر تعداد و ارزش‌گذاری با NUMERIC(20,4).
+4. __مالکیت تعریف کالا:__ ایجاد یا نگهداری جدول تعریف محصول در Inventory ممنوع است (DEBT-MD-001).
 
 __۴. پترن اتصال به موتور گردش کار و تسک‌منیجر__
 
-- __تأیید اسناد انبار:__ اسناد حساس مانند «سند کسر و اضافات انبارگردانی» یا «حواله خروج کالاهای گران‌قیمت»، در زمان ثبت وضعیت اولیه 1 (در انتظار) می‌گیرند. ماژول انبار رویداد صادر کرده و موتور گردش کار (wf_tasks) تسک تایید را به نقش کارمند مربوطه هدایت می‌کند. تا زمان دریافت سیگنال تایید، موجودی کالا در انبار به عنوان موجودی واقعی (Available Stock) آزاد نخواهد شد.
+اسناد حساس (کسر و اضافات، حواله کالاهای گران‌قیمت) از طریق رویداد به Workflow ارجاع می‌شوند و تا تأیید، موجودی آزاد نمی‌شود.
 
+__۵. وابستگی__
+
+- Hard dependency on ProductCatalog (for Variant identity and stockable flag).
+- Soft dependency from Sales (only when stockable products are used).
+
+---
+
+**Change log**
+
+| Date       | Change |
+|------------|--------|
+| 2026-08-18 | Initial frozen version |
+| 2026-12-03 | v1.1 – Product definition ownership clarified; Inventory limited to stock & logistics; aligned with ADR-MD-001 and Ownership Matrix v1.2 |

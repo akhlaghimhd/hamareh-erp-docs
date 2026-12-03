@@ -34,7 +34,7 @@
 این دسته غیرقابل مذاکره‌ترین بخش امنیت پلتفرم است.
 قانون ۱.۱: تمام جداول عملیاتی ماژول‌ها باید دارای ستون tenant_id باشند (اصل Tenant Isolation By Design).
 قانون ۱.۲: هیچ Query، API یا Service اجازه خواندن یا نوشتن داده بدون بررسی و محدود کردن tenant_id را ندارد. نشت اطلاعات بین مشتریان (Data Bleeding) خطای بحرانی معماری است.
-قانون ۱.۳: استفاده از PostgreSQL RLS (Row Level Security) و Global Scopes در لایه اپلیکیشن برای ایزوله‌سازی اجباری است.
+قانون ۱.۳: روی تمام جداول مستأجرمحور باید PostgreSQL RLS هم ENABLE و هم FORCE شود (ALTER TABLE ... ENABLE ROW LEVEL SECURITY; ALTER TABLE ... FORCE ROW LEVEL SECURITY;). بدون FORCE، مالک جدول (table owner) سیاست RLS را دور می‌زند. نقش اتصال اپلیکیشن (app DB role) نباید SUPERUSER یا BYPASSRLS باشد. نقش جداگانهٔ migration/admin فقط برای migrate مجاز است و در connection pool اپ استفاده نمی‌شود. علاوه بر RLS، Global Scope لایه اپلیکیشن (TenantScoped) اجباری است (defense in depth). مرجع: Tenant Isolation Architecture Standard §۴.۲.
 قانون ۱.۴: حذف فیزیکی اطلاعات عملیاتی ممنوع است. تمامی جداول عملیاتی باید قابلیت Soft Delete داشته باشند (ستون‌های deleted_at و deleted_by).
 قانون ۱.۵: تمامی جداولی که نیاز به کنترل همزمانی (Concurrency Control) دارند، باید دارای ستون row_version BIGINT NOT NULL DEFAULT 1 باشند.
 🔗 ۲. مرزبندی و ارتباط ماژول‌ها (Module Boundaries & Inter-Module Communication)

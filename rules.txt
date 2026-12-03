@@ -58,7 +58,7 @@
 قانون ۴.۱: اصل Core Only Once: هیچ ماژولی اجازه ایجاد سیستم Identity یا Authorization مستقل ندارد (مثلاً ساخت جدول inventory_permissions ممنوع است).
 قانون ۴.۲: مدل دسترسی باید دقیقاً از این زنجیره پیروی کند: User → Role → Permission → Scope → Resource.
 قانون ۴.۳: سیستم Scope باید تمام محدودیت‌های سطح دسترسی را مدیریت کند (مثل Company, Branch, Warehouse Scope). ماژول جدید نباید سیستم Scope جدید ایجاد کند.
-قانون ۴.۴: هر Request ورودی باید شامل JWT Context امنیتی باشد که user_id, tenant_id, roles, scopes را حمل می‌کند.
+قانون ۴.۴ (هم‌راستا با ADD-F4 — Token vs Request Context): هر Request محافظت‌شده باید دارای توکن Sanctum معتبر (Authorization: Bearer) و هدر X-Tenant-ID باشد. هویت کاربر از توکن؛ شناسه مستأجر از هدر به‌عنوان ادعا و فقط پس از راستی‌آزمایی عضویت در DB (مثلاً tenant_users) پذیرفته می‌شود. نقش‌ها، مجوزها و Scopeها در هر درخواست از پایگاه‌داده بارگذاری می‌شوند (LoadUserScopesMiddleware) و مرجع دسترسی هستند. قرار دادن roles/permissions/scopes داخل توکن یا اعتماد به هدر/بدنه کلاینت برای Authorization ممنوع و نامعتبر است. اسنپ‌شات security_context در پاسخ لاگین فقط برای UI است و ممکن است کهنه شود. مرجع: 03_Technical_Infrastructure_Standards/ADD_Token_vs_Request_Context_F4.md
 قانون ۴.۵: مدل دسترسی هلدینگ (ADR-ID-ORG-003 LOCKED): یک tenant برای کل گروه هلدینگ. شرکت مادر با Scope گروهی می‌تواند دید فلت همه شرکت‌ها یا فیلتر per-company داشته باشد (داده شرکت خودش حفظ می‌شود). شرکت فرزند فقط دایره Scope خودش را می‌بیند و Delegated Admin برای مدیریت اعضا/نقش‌ها فقط داخل همان Scope اعمال می‌شود (بدون دید/کنترل شرکت خواهر). کاتالوگ نقش/مجوز tenant-level می‌ماند؛ محدودیت روی assignment و داده است. tenant تک‌شرکت مسیر ساده بدون UX هلدینگ. ایزوله شرکت‌ها با Scope اپلیکیشن است نه tenant جدا و نه جایگزینی RLS. مرجع کامل: 05_Identity_&_Master_Data_Layer/ADR-ID-ORG-003_Holding_Access_Model_and_Delegated_Admin_v1.0.md
 🧩 ۵. حاکمیت داده‌های پایه (Master Data Governance)
 جلوگیری از هرج‌ومرج در داده‌های مشترک.
@@ -73,6 +73,6 @@ Tenant-Owned Master Data (با tenant_id، مثل Items, Warehouses)
 قانون ۶.۱: معماری Backend بر اساس ترکیب Modular Monolith، Domain Driven Design (DDD) و Clean Architecture است.
 قانون ۶.۲: ساختار استاندارد هر ماژول Backend باید شامل پوشه‌های: Domain, Application, Infrastructure, API باشد.
 قانون ۶.۳: اصل API First: تمام ارتباطات بیرونی ماژول باید از یک لایه مشخص API انجام شود و APIها باید Versioned باشند (مثال: /api/v1/orders).
-قانون ۶.۴: تمام APIها و Eventها باید نسخه‌بندی شوند (مثال: InvoiceCreated.v1) تا تغییر یک ماژول باعث شکستن سایر ماژول‌ها نشود (Backward Compatibility).
+قانون ۶.۴: تمام APIها و Eventها باید نسخه‌بندی شوند (مثال: InvoiceCreated.v1) تا تغییر یک ماژول باعث شکستن سایر ماژول‌ها نشود ( Backward Compatibility).
 قانون ۶.۵: اصل Reuse Before Create: قبل از ایجاد هر جدول یا سرویس جدید، باید بررسی شود که آیا این قابلیت قبلاً در Core یا ماژول دیگری وجود دارد.
 قانون ۶.۶: اصل Configuration Before Customization: قبل از توسعه اختصاصی برای یک مشتری، باید بررسی شود که آیا نیاز با Configuration، Setting، Feature Flag یا Workflow قابل حل است.

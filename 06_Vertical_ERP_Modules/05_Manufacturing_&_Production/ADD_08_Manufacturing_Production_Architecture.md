@@ -1,10 +1,16 @@
 # ADD 08 Manufacturing Production Architecture
 
-- **Version:** 1.0
-- **Last Updated:** 2026-08-18
+- **Version:** 1.1
+- **Last Updated:** 2026-12-03
 - **Category:** Vertical ERP Modules
-- **Status:** Draft / Approved
+- **Status:** Approved (aligned)
 - **Source:** HamarehERP Architecture Documentation
+- **Alignment note (2026-12-03):**
+  - Product definition is owned by **ProductCatalog** (ADR-MD-001).
+  - BOM components and finished goods reference **`product_variant_id`** (logical UUID), not Inventory `items`.
+  - Manufacturing consumes `is_manufacturable` flag and attributes from ProductCatalog; it does not own product master data.
+  - company_id required on production orders for Holding isolation.
+  - See ProductCatalog Domain Architecture & Shared Boundaries v1.0 and Table Definitions v1.0.
 
 ---
 
@@ -13,39 +19,53 @@ __سند معماری دامنه (Domain Architecture Document)__
 __کد سند:__ ADD-08  
 __عنوان:__ معماری کلان دامنه مدیریت تولید، درختواره مواد (BOM) و کارگاه‌های ساخت چندمستأجری  
 __بخش بالادستی:__ 06_Technical_Architecture  
-__وضعیت:__ ❄️ فریز شده (Approved & Frozen)
+__وضعیت:__ Approved (aligned with ProductCatalog)
 
-__۱. مرزبندی دامنه و موجودیت‌های اصلی (Domain Boundaries & Aggregates)__
+__۱. مرزبندی دامنه و موجودیت‌های اصلی__
 
-ماژول تولید (Manufacturing/Production) مسئولیت تبدیل فیزیکی یا ساختاری مواد اولیه به محصولات نهایی را بر عهده دارد. طبق اصول طراحی دامنه-محور (DDD)، این ماژول به دو کانتکست عملیاتی تفکیک می‌شود:
+ماژول تولید مسئولیت تبدیل مواد به محصول نهایی را دارد و به دو کانتکست عملیاتی تقسیم می‌شود:
 
-- __مهندسی متادیتای ساخت (Design & Engineering Core):__ مدیریت فرمولاسیون و درختواره قطعات یا مواد اولیه کالاهای ساختنی (bill_of_materials - BOM) به همراه نسخه‌بندی صلب آن‌ها و تعریف ایستگاه‌ها و ماشین‌آلات خط تولید (work_centers).
-- __اجرا و پایش تراکنشی کارخانه (Shop Floor Execution):__ مدیریت دستورات زنده تولید (production_orders)، ثبت لاگ مصرف واقعی مواد در کارگاه (Material Consumption) و رسید نهایی قطعات نیمه‌ساخته یا محصول نهایی به انبار.
+- __مهندسی ساخت (Design & Engineering):__ BOM نسخه‌بندی‌شده، Work Centers، Routing.  
+  اجزاء BOM و کالای نهایی = `product_variant_id` از ProductCatalog.
+- __اجرای کارگاه (Shop Floor Execution):__ Production Order، Work Order، مصرف واقعی مواد، رسید محصول/نیمه‌ساخته به انبار، ضایعات، co/by-product.
 
-__۲. توپولوژی و جریان عبور داده‌ها (Manufacturing Data Flow Topology)__
+**مالکیت‌های خارج از این ماژول:**
+- تعریف محصول / Variant / Attribute → ProductCatalog  
+- موجودی و رزرو مواد → Inventory  
+- سفارش فروش محرک → Sales / OrderManagement
 
-[Sales Order / MRP Engine] ➔ احساس نیاز به تولید کالا به دلیل فروش یا کسری انبار
+__۲. جریان داده__
 
-             ↓
+[Sales Order / MRP] → نیاز تولید  
+→ Production Order (با product_variant_id کالای نهایی + company_id)  
+→ رزرو مواد از Inventory (رویداد ناهمگام)  
+→ اجرای Work Orders روی Work Centers  
+→ ثبت مصرف / ضایعات / رسید  
+→ به‌روزرسانی موجودی Inventory
 
-[Production Order Released] ➔ رزرو مواد اولیه در انبار با شلیک رویداد ناهمگام
+__۳. قوانین حاکمیتی__
 
-             ↓
+1. tenant_id روی تمام جداول؛ ایندکس یکتا ترکیبی با tenant_id.  
+2. بدون Foreign Key فیزیکی به Sales، Purchase، Accounting یا ProductCatalog — فقط UUID منطقی.  
+3. NUMERIC(20,4) برای مقادیر BOM، مصرف و ضایعات.  
+4. FKهای داخلی ماژول ON DELETE RESTRICT.  
+5. فقط محصولاتی که در ProductCatalog فلگ `is_manufacturable` دارند می‌توانند موضوع BOM / Production Order باشند.
 
-[Shop Floor Work Centers] ➔ آغاز عملیات بر اساس ایستگاه‌های کاری (Work Centers)
+__۴. تعامل با Workflow__
 
-             ↓
+نسخه جدید BOM یا تغییر مهندسی از مسیر Workflow تأیید می‌شود؛ تا تأیید، صدور Production Order روی آن نسخه مجاز نیست.
 
-[PostgreSQL 18 Manufacturing Ledger] ➔ ثبت لاگ مصرف و زمان با RLS صلب (tenant_id = X)
+__۵. وابستگی__
 
-__۳. قوانین حاکمیتی و خطوط قرمز دیتابیس (Database Enforced Rules)__
+- Hard dependency on ProductCatalog (variant identity + manufacturable flag).  
+- Hard dependency on Inventory for material reservation and receipt of finished goods.  
+- Soft dependency on Sales (demand signal).
 
-1. __ایزوله‌سازی چندمستأجری خطوط تولید (SaaS Isolation):__ تمام جداول مهندسی ساخت و سفارشات تولید، بدون استثنا باید دارای ستون tenant_id باشند. ایندکس‌های یکتای شماره فرمول‌ها و دستورات تولید به صورت ترکیبی با شناسه تننت قفل می‌شوند تا دو شرکت مختلف در پلتفرم، تداخل شماره سریال و نقشه‌های مهندسی نداشته باشند.
-2. __ارتباط غیرفیزیکی و کانتراکت‌های API-First (Loose Coupling):__ این ماژول حق داشتن Foreign Key فیزیکی به جداول تراکنشی خرید، فروش یا حسابداری را ندارد. اتصالات کاملاً منطقی و از طریق UUID (مانند فیلد sales_order_id UUID) برقرار می‌شوند تا ماژول‌ها کاملاً مستقل (Decoupled) بمانند. ارجاع به کالاها نیز از طریق item_id منطقی ماژول انبار انجام می‌شود.
-3. __دقت عددی زنجیره تامین و ضایعات کالا:__ به دلیل ماهیت خرد محاسبات در میزان ضایعات تولید (Scrap Rate) و فرمولاسیون قطعات (مثلاً استفاده از چند گرم از یک پودر خاص در ۱ کیلوگرم محصول)، تمامی فیلدهای تعداد، مقادیر استاندارد BOM و ظرفیت ماشین‌آلات باید از نوع داده __NUMERIC(20,4)__ تبعیت کنند.
-4. __انجماد فیزیکی روابط در خط تولید:__ Foreign Keyهای داخلی ماژول (مانند اتصال سطور اقلام BOM به سربرگ اصلی فرمول) روی حالت __ON DELETE RESTRICT__ قفل می‌شوند تا خطای انسانی در محیط کارخانه باعث حذف فیزیکی ناگهانی تاریخچه نقشه‌های مهندسی و فرمولاسیون‌های معتبر سازمان نشود.
+---
 
-__۴. پترن تعامل با موتور گردش کار و تسک‌منیجر پلتفرم (ADD-04)__
+**Change log**
 
-- __کنترل کیفیت و مهندسی ساخت:__ تعریف یک فرمولاسیون جدید یا تغییر در نسخه‌های BOM، در زمان ثبت وضعیت اولیه 1 (در انتظار تایید) می‌گیرند. ماژول تولید با انتشار رویداد، تسک تایید فرآیند را در جدول پویای wf_tasks کارپوشه چندشکلی قرار می‌دهد. تا زمانی که ممیز ارشد کیفیت یا مدیر مهندسی فرآیند را تایید نکند، کارخانه‌ها مجاز به صدور دستور تولید بر اساس آن فرمول نخواهند بود.
-
+| Date       | Change |
+|------------|--------|
+| 2026-08-18 | Initial frozen version |
+| 2026-12-03 | v1.1 – ProductCatalog ownership; product_variant_id; company_id; dependency matrix |

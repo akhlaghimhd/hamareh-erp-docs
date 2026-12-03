@@ -1,16 +1,17 @@
-# Database Ownership Matrix v1.0
+# Database Ownership Matrix v1.2
 
-- **Version:** 1.0
-- **Last Updated:** 2026-08-18
+- **Version:** 1.2
+- **Last Updated:** 2026-12-03
 - **Category:** Identity & Master Data Layer
-- **Status:** Draft / Approved
+- **Status:** Approved
 - **Source:** HamarehERP Architecture Documentation
+- **Aligned with:** ADR-MD-001 (Accepted), Boundary Definition v2.3, ProductCatalog Domain Architecture v1.0
 
 ---
 
 __Database Ownership Matrix__
 
-__Version 1.0__
+__Version 1.2__
 
 __Status:__ Architectural Decision Document  
 __State:__ Database Ownership Reference  
@@ -22,667 +23,209 @@ __1. Purpose__
 
 قوانین:
 
-- هر Table فقط یک Owner دارد. 
-- هر Entity فقط در یک Context تعریف می‌شود. 
-- هیچ Module اجازه ایجاد نسخه موازی از Entity دیگر ندارد. 
-- طراحی ERD باید بر اساس این سند انجام شود. 
+- هر Table فقط یک Owner دارد.  
+- هر Entity فقط در یک Context تعریف می‌شود.  
+- هیچ Module اجازه ایجاد نسخه موازی از Entity دیگر ندارد.  
+- طراحی ERD باید بر اساس این سند انجام شود.  
 
 __2. Ownership Model__
 
 ساختار مالکیت:
 
-SaaS Platform
-
-        ↓
-
-Identity Core
-
-        ↓
-
-ERP Foundation
-
-        ↓
-
-Business Modules
+SaaS Platform → Identity Core → ERP Foundation → Business Modules
 
 __3. SaaS Platform Database Ownership__
 
-Database:
+Database: `hamareh_saas_core`
 
-hamareh_saas_core
+### 3.1 Tenant Management
+Schema: `saas`  
+Tables: tenants, tenant_domains, tenant_settings, tenant_status_history → **Tenant Management**
 
-__3.1 Tenant Management Module__
+### 3.2 Subscription & Billing (Platform)
+Schema: `billing`  
+Tables: plans, plan_features, subscriptions, invoices, billing_transactions → **Subscription**
 
-Schema:
-
-saas
-
-__Table__
-
-__Owner__
-
-__Description__
-
-tenants
-
-Tenant Management
-
-مشتری SaaS
-
-tenant_domains
-
-Tenant Management
-
-دامنه مشتری
-
-tenant_settings
-
-Tenant Management
-
-تنظیمات Tenant
-
-tenant_status_history
-
-Tenant Management
-
-تاریخچه وضعیت
-
-مالکیت:
-
-Tenant Management
-
-__3.2 Subscription & Billing Module__
-
-Schema:
-
-billing
-
-__Table__
-
-__Owner__
-
-__Description__
-
-plans
-
-Subscription
-
-پلن‌ها
-
-plan_features
-
-Subscription
-
-امکانات پلن
-
-subscriptions
-
-Subscription
-
-اشتراک مشتری
-
-invoices
-
-Subscription
-
-صورتحساب
-
-billing_transactions
-
-Subscription
-
-تراکنش مالی SaaS
-
-__3.3 Platform Administration__
-
-Schema:
-
-platform
-
-__Table__
-
-__Owner__
-
-platform_settings
-
-Platform Admin
-
-platform_audit_logs
-
-Audit
-
-failed_events
-
-Event System
+### 3.3 Platform Administration
+Schema: `platform`  
+Tables: platform_settings, platform_audit_logs, failed_events → **Platform Admin / Event System**
 
 __4. Identity Core Ownership__
 
-Database:
+Database: `hamareh_saas_core`  
+Schema: `identity`
 
-hamareh_saas_core
+### 4.1 Identity Management
+users, credentials, profiles, user_sessions → **Identity**
 
-Schema:
-
-identity
-
-__4.1 Identity Management__
-
-__Table__
-
-__Owner__
-
-users
-
-Identity
-
-credentials
-
-Identity
-
-profiles
-
-Identity
-
-user_sessions
-
-Identity
-
-__4.2 Authorization__
-
-__Table__
-
-__Owner__
-
-roles
-
-Authorization
-
-permissions
-
-Authorization
-
-scopes
-
-Authorization
-
-role_permissions
-
-Authorization
-
-user_roles
-
-Authorization
-
-user_scopes
-
-Authorization
+### 4.2 Authorization
+roles, permissions, scopes, role_permissions, user_roles, user_scopes → **Authorization**
 
 __5. ERP Foundation Ownership__
 
-Database:
+Database: `hamareh_erp_tenants`
 
-hamareh_erp_tenants
+### 5.1 Organization Module
+Schema: `organization`  
+companies, branches, departments, organization_units → **Organization**
 
-__5.1 Organization Module__
+### 5.2 Master Data Module (shared lookups only)
+Schema: `master_data`  
+currencies, exchange_rates, units (global UOM), countries, languages, tax_definitions, calendars → **Master Data**
 
-Schema:
+**Note:** Product / Item definitions are **not** owned by Master Data (see 5.3).
 
-organization
+### 5.3 ProductCatalog Module (NEW – Layer 5)
+Schema: `product_catalog` (or `catalog`)
 
-__Table__
+| Table / Entity group              | Owner           | Description |
+|-----------------------------------|-----------------|-------------|
+| product_templates                 | ProductCatalog  | Conceptual product |
+| product_variants                  | ProductCatalog  | SKU / sellable unit |
+| attribute_definitions             | ProductCatalog  | Typed attributes |
+| attribute_values                  | ProductCatalog  | Values bound to template/variant |
+| product_categories / families     | ProductCatalog  | Classification + attribute inheritance |
+| product_packaging                 | ProductCatalog  | Packaging hierarchy & conversion |
+| product_kind_flags                | ProductCatalog  | Capability flags (stockable, digital, service, …) |
+| product_bundles / offering_components | ProductCatalog | Bundle composition |
+| fulfillment_profiles              | ProductCatalog  | How a component is executed |
+| product_lifecycle_status          | ProductCatalog  | Draft / Active / Phase-out / Obsolete |
+| supplier_product_codes / customer_product_codes | ProductCatalog | External codes |
+| product_substitutes / related     | ProductCatalog  | Relations |
 
-__Owner__
+**ProductCatalog is the sole owner of product definition.** No other module may create parallel `items` / `products` tables.
 
-companies
+### 5.4 Workflow Module
+Schema: `workflow`  
+workflow_definitions, workflow_steps, workflow_instances, workflow_approvals, workflow_history → **Workflow**
 
-Organization
-
-branches
-
-Organization
-
-departments
-
-Organization
-
-organization_units
-
-Organization
-
-__5.2 Master Data Module__
-
-Schema:
-
-master_data
-
-مالک:
-
-Master Data
-
-__Table__
-
-__Owner__
-
-currencies
-
-Master Data
-
-exchange_rates
-
-Master Data
-
-units
-
-Master Data
-
-countries
-
-Master Data
-
-languages
-
-Master Data
-
-tax_definitions
-
-Master Data
-
-calendars
-
-Master Data
-
-__5.3 Workflow Module__
-
-Schema:
-
-workflow
-
-__Table__
-
-__Owner__
-
-workflow_definitions
-
-Workflow
-
-workflow_steps
-
-Workflow
-
-workflow_instances
-
-Workflow
-
-workflow_approvals
-
-Workflow
-
-workflow_history
-
-Workflow
-
-__5.4 Document Management__
-
-Schema:
-
-documents
-
-__Table__
-
-__Owner__
-
-documents
-
-Document Management
-
-attachments
-
-Document Management
-
-document_versions
-
-Document Management
-
-file_metadata
-
-Document Management
+### 5.5 Document Management
+Schema: `documents`  
+documents, attachments, document_versions, file_metadata → **Document Management**
 
 __6. ERP Business Module Ownership__
 
-Database:
-
-hamareh_erp_tenants
-
-__6.1 Accounting Module__
-
-Schema:
-
-accounting
-
-__Table__
-
-__Owner__
-
-chart_of_accounts
-
-Accounting
-
-accounts
-
-Accounting
-
-fiscal_periods
-
-Accounting
-
-journals
-
-Accounting
-
-journal_entries
-
-Accounting
-
-journal_lines
-
-Accounting
-
-financial_documents
-
-Accounting
-
-__6.2 Inventory Module__
-
-Schema:
-
-inventory
-
-__Table__
-
-__Owner__
-
-items
-
-Inventory
-
-warehouses
-
-Inventory
-
-warehouse_locations
-
-Inventory
-
-stock_balances
-
-Inventory
-
-inventory_movements
-
-Inventory
-
-stock_adjustments
-
-Inventory
-
-__6.3 Sales Module__
-
-Schema:
-
-sales
-
-__Table__
-
-__Owner__
-
-customers
-
-Sales
-
-leads
-
-Sales
-
-opportunities
-
-Sales
-
-sales_orders
-
-Sales
-
-sales_order_items
-
-Sales
-
-sales_history
-
-Sales
-
-__6.4 Purchase Module__
-
-Schema:
-
-purchase
-
-__Table__
-
-__Owner__
-
-suppliers
-
-Purchase
-
-purchase_requests
-
-Purchase
-
-purchase_orders
-
-Purchase
-
-purchase_order_items
-
-Purchase
-
-purchase_receipts
-
-Purchase
-
-__6.5 Manufacturing Module__
-
-Schema:
-
-manufacturing
-
-__Table__
-
-__Owner__
-
-bill_of_materials
-
-Manufacturing
-
-bom_items
-
-Manufacturing
-
-production_orders
-
-Manufacturing
-
-work_orders
-
-Manufacturing
-
-production_transactions
-
-Manufacturing
-
-__6.6 HR Module__
-
-Schema:
-
-hr
-
-__Table__
-
-__Owner__
-
-employees
-
-HR
-
-employee_profiles
-
-HR
-
-attendance_records
-
-HR
-
-payroll_records
-
-HR
-
-hr_documents
-
-HR
-
-__6.7 Project Management Module__
-
-Schema:
-
-projects
-
-__Table__
-
-__Owner__
-
-projects
-
-Project Management
-
-project_tasks
-
-Project Management
-
-project_members
-
-Project Management
-
-resource_allocations
-
-Project Management
+Database: `hamareh_erp_tenants`
+
+### 6.1 Accounting / FinancialAccounting
+Schema: `accounting`  
+chart_of_accounts, accounts, fiscal_periods, journals, journal_entries, journal_lines, financial_documents → **Accounting**
+
+### 6.2 Inventory Module
+Schema: `inventory`
+
+| Table                    | Owner     | Notes |
+|--------------------------|-----------|-------|
+| warehouses               | Inventory | |
+| warehouse_locations      | Inventory | |
+| stock_balances           | Inventory | Keyed by product_variant_id (logical) |
+| inventory_movements      | Inventory | |
+| stock_adjustments        | Inventory | |
+| batches / serials        | Inventory | |
+| (legacy) items           | **Deprecated** | Ownership moved to ProductCatalog. Existing inv_items becomes projection or is migrated. |
+
+Inventory owns **stock truth** only. It does not own product definition.
+
+### 6.3 Sales / OrderManagement
+Schema: `sales`
+
+| Table                    | Owner              | Notes |
+|--------------------------|--------------------|-------|
+| customers (commercial)   | Sales              | As designed |
+| sales_orders             | Sales / OrderMgmt  | Must carry company_id |
+| sales_order_lines        | Sales / OrderMgmt  | References product_variant_id |
+| sales_history            | Sales              | |
+| leads                    | **Marketing**      | Moved (Boundary v2.2+) |
+| opportunities            | **Marketing**      | Moved |
+
+### 6.4 Purchase Module
+Schema: `purchase`  
+suppliers, purchase_requests, purchase_orders, purchase_order_lines, purchase_receipts → **Purchase**  
+Lines reference product_variant_id. company_id required.
+
+### 6.5 Manufacturing Module
+Schema: `manufacturing`  
+bill_of_materials, bom_components, production_orders, work_orders, production_transactions → **Manufacturing**  
+BOM components and finished goods reference product_variant_id.
+
+### 6.6 HR Module
+Schema: `hr`  
+employees, employee_profiles, attendance_records, payroll_records, hr_documents → **HR**
+
+### 6.7 Project Management
+Schema: `projects`  
+projects, project_tasks, project_members, resource_allocations → **Project Management**
+
+### 6.8 Channel Partner (Layer 6)
+Schema: `channel`  
+channel_partners, channel_agreements, channel_capabilities, commissions, payouts → **ChannelPartner**  
+Does not own product master or Lead table.
+
+### 6.9 Marketing (Layer 6)
+Schema: `marketing`  
+leads, lead_activities, pipeline_stages, campaigns, lead_handoffs → **Marketing**
+
+### 6.10 Pricing (planned)
+Schema: `pricing`  
+price_lists, price_list_items, promotions → **Pricing**  
+Keyed by product_variant_id.
+
+### 6.11 Contracts & Subscriptions (planned)
+Schema: `contracts`  
+subscription_contracts, entitlements, license_records → **Contracts**  
+References product_variants with subscription/digital flags.
 
 __7. Cross Cutting Tables__
 
-این جداول توسط کل سیستم استفاده می‌شوند اما مالکیت مشخص دارند.
-
-__Table__
-
-__Owner__
-
-audit_logs
-
-Audit
-
-notifications
-
-Notification
-
-event_outbox
-
-Event System
-
-system_logs
-
-Platform Admin
+| Table           | Owner          |
+|-----------------|----------------|
+| audit_logs      | Audit          |
+| notifications   | Notification   |
+| event_outbox    | Event System   |
+| system_logs     | Platform Admin |
 
 __8. Forbidden Duplicate Entities__
 
-ایجاد موارد زیر در Moduleها ممنوع است:
+ایجاد موارد زیر در Moduleهای دیگر ممنوع است:
 
-__Entity__
-
-__Owner__
-
-User
-
-Identity
-
-Tenant
-
-Tenant Management
-
-Role
-
-Authorization
-
-Permission
-
-Authorization
-
-Company
-
-Organization
-
-Currency
-
-Master Data
-
-Document
-
-Document Management
+| Entity / Concept          | Sole Owner       |
+|---------------------------|------------------|
+| User / Role / Permission / Scope | Identity / Authorization |
+| Tenant                    | Tenant Management |
+| Company / Branch          | Organization     |
+| Currency / Country / Language / global UOM | Master Data |
+| **ProductTemplate / ProductVariant / Attribute / Bundle** | **ProductCatalog** |
+| Stock balance / Movement  | Inventory        |
+| Lead / Opportunity        | Marketing        |
+| Channel Partner / Agreement | ChannelPartner |
+| Document                  | Document Management |
 
 مثال ممنوع:
-
-Inventory Module
-
-\+
-
- 
-
-users table
-
-یا:
-
-Sales Module
-
-\+
-
-roles table
+- Inventory یا Sales ایجاد جدول `items` / `products` موازی
+- Sales مالکیت Lead
+- هر ماژول ایجاد جدول users یا roles
 
 __9. ERD Preparation Rules__
 
-قبل از رسم ERD:
+قبل از رسم ERD برای هر Table باید مشخص باشد:
 
-برای هر Table باید مشخص باشد:
-
-1. Database 
-2. Schema 
-3. Module Owner 
-4. Tenant Requirement 
-5. Foreign Key Policy 
-6. Event Impact 
+1. Database  
+2. Schema  
+3. Module Owner  
+4. Tenant Requirement  
+5. Foreign Key Policy (physical only inside same Bounded Context)  
+6. Event Impact  
+7. Logical reference to ProductVariant where applicable
 
 __10. Final Ownership Statement__
 
-مدل نهایی مالکیت:
+One Entity → One Module → One Database Owner → One Source Of Truth
 
-One Entity
+این سند مرجع رسمی طراحی ERD، Schema و Migration است.
 
-        ↓
+**Change log**
 
-One Module
-
-        ↓
-
-One Database Owner
-
-        ↓
-
-One Source Of Truth
-
-این سند مرجع رسمی طراحی ERD، Schema و Migration خواهد بود.
-
+| Date       | Change |
+|------------|--------|
+| 2026-08-18 | Initial v1.0 |
+| 2026-12-03 | v1.2 – ProductCatalog ownership of all product definition tables; Inventory limited to stock; Lead/Opportunity moved to Marketing; Pricing & Contracts placeholders; company_id note on trade documents. Aligned with ADR-MD-001 and Boundary v2.3. |

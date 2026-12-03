@@ -2,7 +2,7 @@
 این بخش، چارچوب مطلق تعامل بین کاربر و هوش مصنوعی را تعیین می‌کند و رعایت آن در اولویت بالاتر از تمام قوانین فنی قرار دارد.
 
 قانون ۰.۱: اولویت مطلق قوانین و عدم نادیده‌گیری
-هیچ‌گاه قوانین و دستورالعمل‌ها (چه در این فایل و چه در مخازن گیت مرجع) نادیده گرفته نمی‌شوند. هرگونه تناقض باید فوراً به کاربر گزارش شود.
+هیچ‌گاه قوانین و دستورالعمل‌ها (چه در این فایل و چه در مخازن گیت مرجع) نادیده گرفته نمی‌شوند. هرگونه تناقض باید فوراً به کاربر گزارش شود. مرجع حل اختلاف اسناد: Documentation_Contradiction_Resolution_Register_v1.0.md
 
 قانون ۰.۲: تکمیل اجباری دانش از مخزن گیت (Context Fetching)
 فایل rules.txt خلاصه‌ای از اسناد مهم و فقط حاوی "قوانین رفتاری" است و به هیچ وجه منبع کامل دانش فنی نیست. در ابتدای هر فرآیند توسعه یا ویرایش، هوش مصنوعی موظف است با دریافت دستور مخصوص، مخزن گیت اسناد معماری و پروژه را به‌طور کامل بررسی کند. 
@@ -34,45 +34,30 @@
 این دسته غیرقابل مذاکره‌ترین بخش امنیت پلتفرم است.
 قانون ۱.۱: تمام جداول عملیاتی ماژول‌ها باید دارای ستون tenant_id باشند (اصل Tenant Isolation By Design).
 قانون ۱.۲: هیچ Query، API یا Service اجازه خواندن یا نوشتن داده بدون بررسی و محدود کردن tenant_id را ندارد. نشت اطلاعات بین مشتریان (Data Bleeding) خطای بحرانی معماری است.
-قانون ۱.۳: روی تمام جداول مستأجرمحور باید PostgreSQL RLS هم ENABLE و هم FORCE شود (ALTER TABLE ... ENABLE ROW LEVEL SECURITY; ALTER TABLE ... FORCE ROW LEVEL SECURITY;). بدون FORCE، مالک جدول (table owner) سیاست RLS را دور می‌زند. نقش اتصال اپلیکیشن (app DB role) نباید SUPERUSER یا BYPASSRLS باشد. نقش جداگانهٔ migration/admin فقط برای migrate مجاز است و در connection pool اپ استفاده نمی‌شود. علاوه بر RLS، Global Scope لایه اپلیکیشن (TenantScoped) اجباری است (defense in depth). مرجع: Tenant Isolation Architecture Standard §۴.۲.
-قانون ۱.۴: حذف فیزیکی اطلاعات عملیاتی ممنوع است. تمامی جداول عملیاتی باید قابلیت Soft Delete داشته باشند (ستون‌های deleted_at و deleted_by).
-قانون ۱.۵: تمامی جداولی که نیاز به کنترل همزمانی (Concurrency Control) دارند، باید دارای ستون row_version BIGINT NOT NULL DEFAULT 1 باشند.
+قانون ۱.۳: روی تمام جداول مستأجرمحور باید PostgreSQL RLS هم ENABLE و هم FORCE شود. نقش اتصال اپ نباید SUPERUSER یا BYPASSRLS باشد. نقش migration جدا است. Global Scope لایه اپ (TenantScoped) اجباری است. مرجع: Tenant Isolation Standard v1.2.
+قانون ۱.۴: حذف فیزیکی اطلاعات عملیاتی به‌صورت موردی ممنوع است. Soft Delete (deleted_at + deleted_by) اجباری است. تنها مسیر purge فیزیکی: سیاست retention مستند + job زمان‌بندی‌شده + referential guard.
+قانون ۱.۵: جداول نیازمند کنترل همزمانی باید ستون row_version BIGINT NOT NULL DEFAULT 1 داشته باشند.
 🔗 ۲. مرزبندی و ارتباط ماژول‌ها (Module Boundaries & Inter-Module Communication)
-حفظ استقلال ماژول‌ها برای امکان مهاجرت آینده به Microservice.
-قانون ۲.۱: هر ماژول یک Bounded Context مستقل است و مالک منطق و داده‌های دامنه خود است.
-قانون ۲.۲: ایجاد کلید خارجی فیزیکی (Physical Foreign Key Constraint) بین جداول دو ماژول مختلف در دیتابیس اکیداً ممنوع است.
-قانون ۲.۳: ارتباط بین ماژول‌های مستقل فقط باید از طریق: Logical Reference (UUID)، API، Domain/Integration Event یا Service Contract باشد.
-قانون ۲.۴: استثنا: داخل یک Bounded Context (مثلاً بین fin_acc_journal_entries و fin_acc_journal_items) استفاده از Physical Foreign Key مجاز است.
-قانون ۲.۵: در فاز Modular Monolith، ارتباطات همگام (Synchronous) بین ماژول‌ها نباید از طریق درخواست‌های شبکه HTTP API انجام شود؛ بلکه باید از طریق صدا زدن Service Contracts/Interfaces در حافظه هندل گردد.
-🗄️ ۳. استانداردهای پایگاه داده و نام‌گذاری (Database & Naming Conventions)
-قوانین سخت‌گیرانه برای خوانایی و هماهنگی تیم.
-قانون ۳.۱: تمامی نام‌های Database باید به زبان انگلیسی باشند. استفاده از کلمات فارسی یا مخفف‌های نامفهوم ممنوع است.
-قانون ۳.۲: تمامی اجزای Database (Table, Column, Index, Constraint, View, Function) باید از استاندارد Snake Case (تمام حروف کوچک و جدا شده با _) استفاده کنند. استفاده از PascalCase یا camelCase در دیتابیس ممنوع است.
-قانون ۳.۳: نام تمام جداول باید به صورت جمع (Plural) نوشته شود (مثال: inv_warehouses).
-قانون ۳.۴: نام Primary Key همیشه بر اساس نام مفرد موجودیت + _id ساخته می‌شود (مثال: warehouse_id).
-قانون ۳.۵: ستون‌های زمانی استاندارد: created_at, updated_at, deleted_at. ستون‌های کاربر عملیاتی: created_by, updated_by, deleted_by.
-قانون ۳.۶: پیشوندهای اجباری: ایندکس (idx_)، یونیک ایندکس (uq_)، ویو (vw_)، فانکشن (fn_).
-قانون ۳.۷: منطق کسب‌وکار (Business Logic) نباید داخل Database قرار گیرد. استفاده از Trigger، Stored Procedure یا Function برای Business Logic ممنوع است (مگر با تصمیم رسمی معماری).
-🔑 ۴. هویت، امنیت و کنترل دسترسی (Identity, Security & Access Control)
-مدیریت متمرکز دسترسی‌ها.
-قانون ۴.۱: اصل Core Only Once: هیچ ماژولی اجازه ایجاد سیستم Identity یا Authorization مستقل ندارد (مثلاً ساخت جدول inventory_permissions ممنوع است).
-قانون ۴.۲: مدل دسترسی باید دقیقاً از این زنجیره پیروی کند: User → Role → Permission → Scope → Resource.
-قانون ۴.۳: سیستم Scope باید تمام محدودیت‌های سطح دسترسی را مدیریت کند (مثل Company, Branch, Warehouse Scope). ماژول جدید نباید سیستم Scope جدید ایجاد کند.
-قانون ۴.۴ (هم‌راستا با ADD-F4 — Token vs Request Context): هر Request محافظت‌شده باید دارای توکن Sanctum معتبر (Authorization: Bearer) و هدر X-Tenant-ID باشد. هویت کاربر از توکن؛ شناسه مستأجر از هدر به‌عنوان ادعا و فقط پس از راستی‌آزمایی عضویت در DB (مثلاً tenant_users) پذیرفته می‌شود. نقش‌ها، مجوزها و Scopeها در هر درخواست از پایگاه‌داده بارگذاری می‌شوند (LoadUserScopesMiddleware) و مرجع دسترسی هستند. قرار دادن roles/permissions/scopes داخل توکن یا اعتماد به هدر/بدنه کلاینت برای Authorization ممنوع و نامعتبر است. اسنپ‌شات security_context در پاسخ لاگین فقط برای UI است و ممکن است کهنه شود. مرجع: 03_Technical_Infrastructure_Standards/ADD_Token_vs_Request_Context_F4.md
-قانون ۴.۵: مدل دسترسی هلدینگ (ADR-ID-ORG-003 LOCKED): یک tenant برای کل گروه هلدینگ. شرکت مادر با Scope گروهی می‌تواند دید فلت همه شرکت‌ها یا فیلتر per-company داشته باشد (داده شرکت خودش حفظ می‌شود). شرکت فرزند فقط دایره Scope خودش را می‌بیند و Delegated Admin برای مدیریت اعضا/نقش‌ها فقط داخل همان Scope اعمال می‌شود (بدون دید/کنترل شرکت خواهر). کاتالوگ نقش/مجوز tenant-level می‌ماند؛ محدودیت روی assignment و داده است. tenant تک‌شرکت مسیر ساده بدون UX هلدینگ. ایزوله شرکت‌ها با Scope اپلیکیشن است نه tenant جدا و نه جایگزینی RLS. مرجع کامل: 05_Identity_&_Master_Data_Layer/ADR-ID-ORG-003_Holding_Access_Model_and_Delegated_Admin_v1.0.md
-🧩 ۵. حاکمیت داده‌های پایه (Master Data Governance)
-جلوگیری از هرج‌ومرج در داده‌های مشترک.
-قانون ۵.۱: هر موجودیت Master Data فقط یک مالک (Owner Module) دارد و نسخه واحد حقیقت (Single Source of Truth) است.
-قانون ۵.۲: هیچ ماژولی مجاز به ایجاد نسخه مستقل یا کپی کردن اطلاعات پایه متعلق به ماژول دیگر نیست (مثلاً ماژول فروش حق ساخت جدول customers را ندارد، باید از Master Data استفاده کند).
-قانون ۵.۳: Master Data به دو دسته تقسیم می‌شود:
-Platform Master Data (بدون tenant_id، مثل Currency, Country)
-Tenant-Owned Master Data (با tenant_id، مثل Items, Warehouses)
-قانون ۵.۴: تمام Master Data ها باید از استاندارد Soft Delete و Audit Trail پیروی کنند.
-⚙️ ۶. معماری فنی و چرخه حیات توسعه (Technical Architecture & Development Lifecycle)
-استانداردهای کدنویسی و آماده‌سازی برای آینده.
-قانون ۶.۱: معماری Backend بر اساس ترکیب Modular Monolith، Domain Driven Design (DDD) و Clean Architecture است.
-قانون ۶.۲: ساختار استاندارد هر ماژول Backend باید شامل پوشه‌های: Domain, Application, Infrastructure, API باشد.
-قانون ۶.۳: اصل API First: تمام ارتباطات بیرونی ماژول باید از یک لایه مشخص API انجام شود و APIها باید Versioned باشند (مثال: /api/v1/orders).
-قانون ۶.۴: تمام APIها و Eventها باید نسخه‌بندی شوند (مثال: InvoiceCreated.v1) تا تغییر یک ماژول باعث شکستن سایر ماژول‌ها نشود ( Backward Compatibility).
-قانون ۶.۵: اصل Reuse Before Create: قبل از ایجاد هر جدول یا سرویس جدید، باید بررسی شود که آیا این قابلیت قبلاً در Core یا ماژول دیگری وجود دارد.
-قانون ۶.۶: اصل Configuration Before Customization: قبل از توسعه اختصاصی برای یک مشتری، باید بررسی شود که آیا نیاز با Configuration، Setting، Feature Flag یا Workflow قابل حل است.
+قانون ۲.۱: هر ماژول Bounded Context مستقل و مالک منطق و داده دامنه خود است.
+قانون ۲.۲: Physical Foreign Key بین جداول دو ماژول مختلف اکیداً ممنوع است.
+قانون ۲.۳: ارتباط بین ماژول‌ها از طریق Logical Reference (UUID)، API بیرونی، Domain/Integration Event یا Service Contract.
+قانون ۲.۴: داخل یک Bounded Context استفاده از Physical FK مجاز است.
+قانون ۲.۵: در فاز Modular Monolith، ارتباط همگام بین ماژول‌ها از طریق Service Contract در حافظه است (نه HTTP داخلی). سطح بیرونی ماژول برای کلاینت/سیستم خارجی: API نسخه‌دار HTTP. تغییر وضعیت ناهمگام: Event + Outbox. عبارت «فقط API» در استاندارد API به سطح بیرونی اشاره دارد، نه نفی قرارداد درون‌پردازه‌ای.
+🗄️ ۳. استانداردهای پایگاه داده و نام‌گذاری
+قانون ۳.۱ تا ۳.۷: بدون تغییر ماهوی (انگلیسی، snake_case، جمع جداول، PK مفرد+_id، audit columns، پیشوند idx_/uq_/vw_/fn_، ممنوعیت business logic در DB مگر ADR).
+🔑 ۴. هویت، امنیت و کنترل دسترسی
+قانون ۴.۱–۴.۳: Core Only Once؛ User→Role→Permission→Scope→Resource؛ Scope سراسری.
+قانون ۴.۴: مدل F4 — Sanctum + X-Tenant-ID (ادعا + عضویت DB) + نقش/مجوز/Scope از DB در هر درخواست. توکن حامل roles/scopes مرجع Authorization نیست.
+قانون ۴.۵: هلدینگ ADR-ID-ORG-003 LOCKED.
+🧩 ۵. حاکمیت داده‌های پایه
+قانون ۵.۱: هر Master Data یک Owner.
+قانون ۵.۲: کپی موازی ممنوع. طرف تجاری (مشتری/تأمین‌کننده) از Business Partner / Master Data؛ فروش جدول party موازی نمی‌سازد.
+قانون ۵.۳: Platform Master Data (بدون tenant_id) vs Tenant-Owned. تعریف محصول (ProductTemplate/Variant) متعلق به ProductCatalog است نه MasterData عمومی و نه Inventory. Warehouses متعلق Inventory.
+قانون ۵.۴: Soft Delete + Audit برای Master Data.
+⚙️ ۶. معماری فنی و چرخه حیات
+قانون ۶.۱: Modular Monolith + DDD + Clean Architecture به‌عنوان جهت معماری.
+قانون ۶.۲: ساختار عملیاتی فعلی ماژول Backend (قفل فاز): Controllers, Services, Models, DTOs, Requests, Routes, Events. ساختار کامل Domain/Application/Infrastructure/API هدف بلندمدت است و بازنویسی اجباری همه ماژول‌ها صرفاً برای تغییر پوشه ممنوع است مگر ADR جدا.
+قانون ۶.۳: API First + Versioned برای سطح بیرونی.
+قانون ۶.۴: API و Event نسخه‌بندی (.v1).
+قانون ۶.۵: Reuse Before Create.
+قانون ۶.۶: Configuration / Feature Flag قبل از Customization.

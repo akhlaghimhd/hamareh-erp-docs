@@ -1,114 +1,72 @@
-# ERP SaaS Module Dependency Map v2.0
+# ERP SaaS Module Dependency Map v2.3
 
-- **Version:** 2.2
-- **Last Updated:** 2026-12-02
-- **Category:** System Blueprint & Roadmaps
+- **Version:** 2.3
+- **Last Updated:** 2026-12-03
 - **Status:** Approved
-- **Source:** HamarehERP Architecture Documentation
-- **Amendment:** ChannelPartner (2026-12-02); Marketing (2026-12-02)
+- **Amendments:** ChannelPartner; Marketing; **ProductCatalog + Pricing (2026-12-03)**
+- **Correction path:** Documentation_Contradiction_and_Correction_Path_v1.0.md
 
 ---
 
-__ERP SaaS Module Dependency Map__
-
-__Version 2.2__
-
-__Status:__ Architectural Decision Document  
-__Project:__ HamarehERP SaaS Platform
-
-__1. Purpose__
+## 1. Purpose
 
 روابط وابستگی Moduleها؛ جلوگیری از Circular Dependency و تعیین ترتیب توسعه.
 
-Dependency فقط از بالا به پایین است.
+Dependency فقط از بالا به پایین (یا event-based افقی بدون compile cycle).
 
-__2–3. Direction & Rules__
-
-Unchanged global rules. Additions:
+## 2. Rules
 
 - Marketing must **not** depend on PartnerLayer L3.
-- ChannelPartner must **not** own Marketing lead tables; may call Marketing contracts.
-- Sales must **not** permanently own Lead SoR.
+- ChannelPartner must **not** own Marketing lead tables.
+- Sales must **not** own Lead SoR.
+- **Product definition** only in **ProductCatalog**; Inventory/Sales/MFG depend on it (hard where goods apply).
+- **Pricing** owns price lists; ProductCatalog does not store sell prices.
 
-__4. Global Dependency Graph (excerpt)__
+## 3. Foundation graph (excerpt)
 
 ```
-ERP Business Modules
-  Accounting
-  Inventory
-  Sales
-  Purchase
-  Manufacturing
-  HR
-  Project Management
-  ChannelPartner
-  Marketing
+IdentityCore, Organization, MasterData (lookups), DocumentManagement
+        ↓
+ProductCatalog  ←── Pricing
+        ↓
+Inventory, Sales, Purchase, Manufacturing
+        ↓
+Marketing, ChannelPartner  (collaborate via events)
+        ↓
+Accounting (consumes commercial/stock events)
 ```
 
-__5–7. Platform / Identity / Foundation__
+## 4. Business dependencies
 
-Unchanged; Marketing and ChannelPartner both use Identity + Organization + Master Data (logical).
+| Module | Depends on (hard/soft) |
+|--------|------------------------|
+| ProductCatalog | Organization (scope), Identity |
+| Pricing | ProductCatalog (hard), Organization |
+| Inventory | ProductCatalog (hard) |
+| Sales / Purchase | ProductCatalog (hard for goods), Pricing (soft until live), Marketing (soft lead_id), Channel (soft) |
+| Manufacturing | ProductCatalog (hard), Inventory (hard for issue/receipt) |
+| Marketing | Organization, Identity; ProductCatalog soft; Sales/MFG/Channel via events |
+| ChannelPartner | Organization, Identity; Marketing for leads; ProductCatalog soft (agreement scope) |
+| Accounting | Events from Sales/Inventory/HR; not product master |
 
-__8. Business Module Dependencies__
+## 5. Development order (corrected 2026-12-03)
 
-__Sales__
+1. Identity + Organization stable  
+2. **ProductCatalog W0**  
+3. Inventory W0 (balances on variant)  
+4. Sales/Purchase W0 (+ Pricing W0 optional parallel)  
+5. Manufacturing W0  
+6. Marketing W0 → W1 handoff  
+7. ChannelPartner Phase 1  
+8. Accounting bridges as needed  
+9. Bundle expansion (Product W2 + Sales W2)  
 
-Consumes Marketing handoff / qualification events. Does not own `mkt_leads`.
+## 6. Forbidden
 
-__Manufacturing__
+- Physical FK across modules  
+- Parallel product/item tables outside ProductCatalog  
+- Circular compile-time module dependency  
 
-Consumes production-request events from Channel or Marketing handoff.
+## 7. Final statement
 
-__ChannelPartner__
-
-Depends: Identity, Organization, Master Data, Documents.  
-Collaborates: Marketing (lead create/own/refer), Sales, Manufacturing, Accounting.  
-Produces channel commercial events.
-
-__Marketing__
-
-Depends On:
-
-- IdentityCore
-- Organization
-- Master Data (optional currency)
-- Document Management (optional)
-
-Collaborates with (events / contracts — **no DB dependency**):
-
-- ChannelPartner — ownership filter + refer flows
-- Sales — qualify / convert to SO path
-- Manufacturing — production request path
-
-Produces:
-
-LeadCreated.v1, LeadAssigned.v1, LeadStageChanged.v1, LeadReferredToPrincipal.v1,  
-LeadQualifiedForSales.v1, LeadConvertedToSalesOrderRequest.v1, LeadProductionRequested.v1, CampaignCreated.v1
-
-Must **not** depend on PartnerLayer L3.
-
-__9. Forbidden__
-
-- Physical FK Marketing ↔ Sales / Channel / Manufacturing
-- Merging L3 partners with L6 channel or mkt tables
-- Circular compile-time module dependency (use events)
-
-__10. Communication Strategy__
-
-Query via API/service; state change via events (same as Channel pattern).
-
-__11. Development Order (updated)__
-
-After Identity + Organization stable:
-
-1. Accounting backbone as needed  
-2. Inventory / Sales / Purchase contracts  
-3. Manufacturing as needed  
-4. **Marketing Phase 1** (Lead SoR — enables clean Channel referral)  
-5. **ChannelPartner Phase 1** (can parallelize after Marketing lead API contract is defined)  
-6. Marketing P2 (SMS, scoring) / Channel P2  
-7. Messaging P3 / Communication module optional  
-
-__12–13. Evolution & Final Statement__
-
-Unchanged layering principle; Marketing is a Layer 6 business module.
+v2.2 omitted ProductCatalog node — **corrected in v2.3**. Older Dependency Map v1 is historical only.

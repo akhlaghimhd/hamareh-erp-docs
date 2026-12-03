@@ -1,12 +1,14 @@
 # ADD: Channel Partner (Operational Agency) Architecture v1.0
 
-- **Version:** 1.1
-- **Last Updated:** 2026-12-02
+- **Version:** 1.2
+- **Last Updated:** 2026-12-03
 - **Category:** Vertical ERP Modules (Layer 6)
 - **Status:** Approved (product decisions locked for Phase 1)
 - **Code module (planned):** `App\Modules\ChannelPartner`
 - **Project:** HamarehERP SaaS Platform
-- **Amendment:** Lead SoR → Marketing (`09_Marketing`) — 2026-12-02
+- **Amendments:**
+  - Lead SoR → Marketing (`09_Marketing`) — 2026-12-02
+  - Product scope → ProductCatalog (ADR-MD-001) — 2026-12-03
 
 ---
 
@@ -25,6 +27,7 @@ This is **not** Layer 3 SaaS PartnerLayer (platform resellers of Hamareh itself)
 | SaaS platform affiliate/reseller | `PartnerLayer` (Layer 3) | Tables, APIs, commissions |
 | Internal org unit (company, branch) | `Organization` (Layer 5) | Agency is not a Branch |
 | Generic customer/supplier master | `MasterData` Business Partner | Channel is role + contract + capabilities |
+| **Product / Variant / catalog definition** | **`ProductCatalog`** | Channel never owns product master; Agreement may restrict sellable categories/variants |
 | End-customer sales order ownership | `ProcurementSales` | Channel may create/refer; Sales owns SO |
 | **Lead / Opportunity SoR** | **`Marketing` (Layer 6)** | Channel may create/own via Marketing API + capabilities |
 | Stock movements | `Inventory` | Channel may hold depot only if capability on |
@@ -53,7 +56,12 @@ Every active agreement references `principal_company_id` (logical UUID → Organ
 
 Channel Partner is **not** inserted into org hierarchy as child company.
 
-### 3.3 Revenue engines (combinable)
+### 3.3 Product scope on Agreement
+
+Agreement may optionally restrict which ProductCatalog categories or variants the partner may sell.  
+References are logical (`product_category_id` / `product_variant_id`). Channel does not duplicate catalog tables.
+
+### 3.4 Revenue engines (combinable)
 
 | Engine | When |
 |--------|------|
@@ -62,7 +70,7 @@ Channel Partner is **not** inserted into org hierarchy as child company.
 
 Both may be active on the same agreement for different product lines or phases.
 
-### 3.4 Commission earning event (configurable per agreement)
+### 3.5 Commission earning event (configurable per agreement)
 
 Examples: order accepted | invoice issued | payment received.  
 Chargeback rules for returns/unpaid invoices are agreement-level (Phase 1: define fields; full automation can follow).
@@ -99,6 +107,7 @@ Phase 1 product focus: **Referral + Agent (commission)** with path to enable dep
 | Channel partner, users map, agreements, rules, commissions, payouts, partner bank/docs/contacts | **ChannelPartner** |
 | User, role, permission | IdentityCore |
 | Principal company | Organization |
+| **Product catalog / variants** | **ProductCatalog** |
 | **Lead / opportunity / campaign / activities** | **Marketing** |
 | Sales order, customer commercial profile | ProcurementSales |
 | Production order | Manufacturing |
@@ -119,19 +128,20 @@ Communication: logical UUID references + domain/integration events only. No phys
 
 ---
 
-## 7. Relation to Marketing / Sales / Manufacturing
+## 7. Relation to Marketing / Sales / Manufacturing / ProductCatalog
 
 ```
 Lead (owner module: Marketing; may be owned by channel user/partner)
   → qualify / register deal
-  → route by product & capabilities:
+  → route by product (ProductCatalog variant) & capabilities:
        refer to principal | SO for principal | production request on principal | own SO (if reseller)
   → principal accepts & executes
   → commissionable event
   → commission + payout
 ```
 
-See: `06_Vertical_ERP_Modules/09_Marketing/` for Lead tables, phases, and messaging stance.
+See: `06_Vertical_ERP_Modules/09_Marketing/` for Lead tables.  
+See: ProductCatalog docs under Layer 5 for variant identity and fulfillment profiles.
 
 Financial transparency report (deal level): revenue, execution cost (production/contractor), channel share — assembled from events, not one mixed table.
 
@@ -141,7 +151,7 @@ Financial transparency report (deal level): revenue, execution cost (production/
 
 | Phase | Scope |
 |-------|--------|
-| **P1** | Partner + agreement + capabilities + commission engine + payout; referral/agent paths; principal company link; permissions; **uses Marketing Lead API** |
+| **P1** | Partner + agreement + capabilities + commission engine + payout; referral/agent paths; principal company link; permissions; **uses Marketing Lead API**; product scope optional |
 | **P2** | Depot/stock, retail/wholesale margin trade, partner self-billing to end customer, split commission, hard territory |
 | **P3** | Advanced deal registration conflict, multi-tier channel tree if required |
 
@@ -156,18 +166,20 @@ Financial transparency report (deal level): revenue, execution cost (production/
 | Table definitions | `Channel_Table_Definitions_v1.0.md` |
 | Interaction rules | `Channel_Principal_Interaction_Rules_v1.0.md` |
 | Marketing (Lead SoR) | `06_Vertical_ERP_Modules/09_Marketing/` |
+| ProductCatalog | `05_Identity_&_Master_Data_Layer/Layer_5_Master_Data_Tables/` |
 | Code (planned) | `app/Modules/ChannelPartner` |
 | Migrations | tenant DB / Layer 6 naming convention |
 
 ---
 
-## 10. Locked Decisions (2026-12-02)
+## 10. Locked Decisions
 
 1. Operational agency is **Layer 6**, not Organization Branch and not Layer 3 PartnerLayer.  
 2. Design is **capability-based and agreement-versioned** (dynamic over time).  
 3. Commission/payout **pattern** is inspired by PartnerLayer; **data and module are separate**.  
 4. Phase 1 prioritizes commission/agent + referral; depot and independent resale are enabled by flags later.  
 5. Channel partner may manage **own operational financial documents** within capability scope; not principal’s full ledger.  
-6. **Lead SoR is Marketing** (v1.1); Channel does not store parallel lead master.
+6. **Lead SoR is Marketing** (v1.1); Channel does not store parallel lead master.  
+7. **Product definition SoR is ProductCatalog** (2026-12-03); Channel only scopes which products an agreement may sell.
 
 **Status: Approved for documentation baseline — implementation follows this ADD.**

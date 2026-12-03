@@ -1,10 +1,15 @@
 # ADD 06 Procurement Sales Architecture
 
-- **Version:** 1.0
-- **Last Updated:** 2026-08-18
+- **Version:** 1.1
+- **Last Updated:** 2026-12-03
 - **Category:** Vertical ERP Modules
-- **Status:** Draft / Approved
+- **Status:** Approved (aligned)
 - **Source:** HamarehERP Architecture Documentation
+- **Alignment note (2026-12-03):**
+  - Product definition owned by **ProductCatalog** (ADR-MD-001). Sales order lines reference `product_variant_id` (logical UUID), not inv_items.
+  - Lead / Opportunity owned by **Marketing** (Boundary v2.2+). Sales consumes conversion events only.
+  - company_id required on all commercial documents (Holding isolation).
+  - Bundle expansion into fulfillment lines is responsibility of OrderManagement / Sales orchestration.
 
 ---
 
@@ -13,24 +18,38 @@ __سند معماری دامنه (Domain Architecture Document)__
 __کد سند:__ ADD-06  
 __عنوان:__ معماری کلان دامنه خرید، فروش و بازرگانی چندمستأجری  
 __بخش بالادستی:__ 06_Technical_Architecture  
-__وضعیت:__ ❄️ فریز شده (Approved & Frozen)
+__وضعیت:__ Approved (aligned)
 
-__۱. مرزبندی دامنه و موجودیت‌های اصلی (Domain Boundaries & Aggregates)__
+__۱. مرزبندی دامنه و موجودیت‌های اصلی__
 
-ماژول خرید و فروش (Procurement & Sales) مسئول مدیریت کامل چرخه‌های تجاری و اسناد بازرگانی پلتفرم است. این ماژول بر اساس اصول طراحی دامنه-محور (DDD) به دو چرخه اصلی تفکیک می‌شود:
+ماژول خرید و فروش مسئول چرخه‌های تجاری و اسناد بازرگانی است:
 
-- __چرخه فروش (Sales Cycle):__ مدیریت پیش‌فاکتورها (sal_quotations)، سفارشات فروش (sal_orders) و فاکتورهای رسمی فروش (sal_invoices).
-- __چرخه خرید (Procurement Cycle):__ مدیریت درخواست‌های خرید داخلی (pur_requisitions)، سفارشات خرید به تأمین‌کننده (pur_orders) و فاکتورهای خرید دریافتی (pur_invoices).
+- __چرخه فروش:__ پیش‌فاکتور، سفارش فروش، فاکتور فروش.  
+- __چرخه خرید:__ درخواست خرید، سفارش خرید، رسید/فاکتور خرید.
 
-__۲. قوانین حاکمیتی و خطوط قرمز دیتابیس (Database Enforced Rules)__
+**مالکیت‌های خارج از این ماژول:**
+- تعریف محصول → ProductCatalog  
+- Lead / Opportunity → Marketing  
+- موجودی و لجستیک → Inventory  
+- قیمت‌گذاری پیشرفته → Pricing (planned)
 
-1. __کنترل سقف اعتبار شرکای تجاری (Credit Limit Control):__ در چرخه فروش، پیش از تبدیل سفارش فروش به فاکتور نهایی، سیستم مکلف است مانده بدهی جاری شریک تجاری را با سقف اعتبار عددی او در داده‌های پایه کنترل کند. تمام این محاسبات، تخفیف‌ها، مالیات‌ها و مبالغ ارزها اجباراً از نوع داده بسیار دقیق __NUMERIC(20,4)__ تبعیت خواهند کرد.
-2. __ایزوله‌سازی مالتی-تننت (SaaS Isolation):__ تمام جداول فاکتورها، سفارشات و اقلام آن‌ها دارای ستون tenant_id خواهند بود. شماره فاکتورها و اسناد به صورت ترکیبی با شناسه تننت یکتا می‌شوند (UNIQUE(tenant_id, invoice_number)) تا شرکت‌ها تداخل شماره سریال نداشته باشند.
-3. __ارتباط غیرفیزیکی با انبار و مالی (Decoupled Contracts):__ طبق اصول کانتراکت‌های API-First، این ماژول حق داشتن Foreign Key فیزیکی به جداول ماژول انبار (inv_items) یا جداول حسابداری را ندارد. اتصالات کاملاً منطقی و از طریق UUID (مانند فیلد item_id UUID) انجام می‌شوند تا ماژول‌ها کاملاً مستقل (Decoupled) بمانند.
-4. __انجماد کلیدهای خارجی:__ ارتباط با جداول روش‌های حمل کالا یا ترم‌های پرداخت روی قید __ON DELETE RESTRICT__ قفل می‌شود تا خطای انسانی یا تغییرات تعاریف پایه باعث پاک شدن زنجیره‌ای اسناد تجاری زنده سازمان‌ها نشود.
+__۲. قوانین حاکمیتی__
 
-__۳. پترن اتصال به پورتال پیمانکاران/مشتریان و گردش کار__
+1. کنترل سقف اعتبار قبل از فاکتور نهایی. مبالغ NUMERIC(20,4).
+2. ایزوله‌سازی tenant_id + company_id روی اسناد عملیاتی.
+3. بدون Foreign Key فیزیکی به Inventory، Accounting یا ProductCatalog. فقط مرجع منطقی `product_variant_id`.
+4. شماره اسناد یکتا در محدوده tenant (و در صورت نیاز company).
+5. Bundleها در زمان سفارش به خطوط fulfillment شکسته می‌شوند و هر خط به ماژول مسئول خود (Inventory / Service / License / Subscription) هدایت می‌شود.
 
-- __تاییدات فاکتورها:__ فاکتورهای خرید بالای سقف مجاز دپارتمان یا پیش‌فاکتورهای دارای تخفیف خارج از عرف فروش، در زمان ثبت، وضعیت اولیه 1 (پیش‌نویس/در انتظار) می‌گیرند. این ماژول رویداد صادر کرده و تسک تایید در جدول wf_tasks کارپوشه چندشکلی قرار می‌گیرد.
-- __پورتال اکسترنال مشتری/پیمانکار:__ مشتریان یا پیمانکاران خارجی با ورود به پورتال محدود خود، سفارشات ثبت‌شده یا وضعیت فاکتورهای مالی متصل به business_partner_id خود را بدون نشت اطلاعات بقیه هلدینگ مشاهده، رد یا تایید می‌کنند.
+__۳. اتصال به Workflow و پورتال__
 
+اسناد نیازمند تأیید از طریق Workflow تسک می‌گیرند. پورتال خارجی فقط داده‌های مربوط به business_partner_id خود را می‌بیند.
+
+---
+
+**Change log**
+
+| Date       | Change |
+|------------|--------|
+| 2026-08-18 | Initial frozen version |
+| 2026-12-03 | v1.1 – ProductCatalog ownership, Marketing Lead ownership, company_id, bundle expansion note |

@@ -1,11 +1,11 @@
 # ADR-MD-001 ProductCatalog Ownership and Multidimensional Product Model
 
-- **Version:** 1.0
-- **Status:** Proposed (to be Accepted after review)
+- **Version:** 1.1
+- **Status:** Accepted
 - **Date:** 2026-12-03
 - **Category:** Master Data / ERP Foundation (Layer 5)
-- **Related:** Law 5.1 / 5.2 (Single Source of Truth), Boundary v2.x, Inventory ADD-05, Ownership Matrix v1.0, DEBT-HOLD-W7
-- **Author context:** Product + Architecture review for comprehensive modular ERP goal
+- **Related:** Law 5.1 / 5.2 (Single Source of Truth), Boundary v2.3, Inventory ADD-05, Ownership Matrix, DEBT-HOLD-W7, DEBT-MD-001..005
+- **Implementation companion:** `ProductCatalog_Domain_Architecture_and_Shared_Boundaries_v1.0.md`
 
 ---
 
@@ -42,7 +42,7 @@ This conflicts with:
 
 ### 3.1 Ownership
 
-**ProductCatalog** (new Bounded Context under Layer 5 – ERP Foundation, code module name TBD: `ProductCatalog` or evolve existing MasterData) is the **sole owner** of:
+**ProductCatalog** (new Bounded Context under Layer 5 – ERP Foundation, code module name TBD: `ProductCatalog`) is the **sole owner** of:
 
 - Product Template
 - Variant / SKU
@@ -60,45 +60,34 @@ This conflicts with:
 - Stock balances, reservations, movements, batches/serials, valuation (FIFO/MA)
 - Logistics documents
 
-**Sales / OrderManagement** owns commercial documents and fulfillment orchestration.
-**Pricing** (new or sub of Sales) owns price lists, promotions, customer/channel pricing.
+**Sales / OrderManagement** owns commercial documents and fulfillment orchestration.  
+**Pricing** owns price lists, promotions, customer/channel pricing.  
 **Manufacturing** owns BOM (referencing Product Variants), Routing, Production Orders.
 
 No other module may create parallel product/item tables.
 
 ### 3.2 High-level Model (logical)
 
-```
-ProductTemplate
-  ├─ variants[] → ProductVariant (SKU, sellable unit)
-  ├─ attributes[] (typed, scoped to template or variant)
-  ├─ packaging[] (conversion factors, e.g. carton-of-12)
-  ├─ kind_flags (stockable | sellable | purchasable | manufacturable | service | digital | subscription | bundle)
-  ├─ fulfillment_profile (physical_ship | digital_delivery | service_execution | license_issue | subscription_billing)
-  └─ components[] (for Bundle) → other ProductVariants or Offerings + quantity + fulfillment override
+See detailed description in `ProductCatalog_Domain_Architecture_and_Shared_Boundaries_v1.0.md`.
 
-ProductVariant
-  ├─ sku, barcode(s)
-  ├─ attribute_values
-  └─ (optional) stock_settings, valuation_method override
-```
-
-- **Attribute System:** Typed (text, number+uom, enum, boolean, date), grouped by category/family, multi-language, validation rules. Storage: validated JSONB (GIN) + optional EAV for high-cardinality searchable attributes.
-- **Bundle / Offering:** One commercial product that expands at order time into multiple fulfillment lines, each routed to the responsible module (Inventory, License service, Service/Project task, Subscription engine).
-- **Fulfillment Profile** drives which downstream module receives the order line.
+Key elements:
+- ProductTemplate → ProductVariant (SKU)
+- Typed Attribute system
+- Packaging hierarchy at product level
+- Kind / Capability flags (not exclusive enum)
+- Bundle / Offering with per-component Fulfillment Profile
+- Order-time expansion into independent fulfillment lines
 
 ### 3.3 Module Boundaries & Dependencies
 
 | Consumer Module       | Dependency on ProductCatalog | Type     | Notes |
 |-----------------------|------------------------------|----------|-------|
-| Inventory             | Hard (needs Variant for stock) | Hard    | StockItem = reference to Variant |
+| Inventory             | Hard                         | Hard    | StockItem = reference to Variant |
 | Sales / Order Mgmt    | Hard for sellable products   | Hard/Soft | Soft if only pure services without stock |
 | Pricing               | Hard                         | Hard    | Price lists keyed by Variant or Template |
 | Manufacturing         | Hard for manufacturable      | Hard    | BOM lines → Variant |
-| ChannelPartner        | Soft / via Agreement         | Soft    | Price lists & credit per agreement |
-| Marketing             | Soft (catalog visibility)    | Soft    | |
-
-Introduce **Module Entitlement** (Layer 1) later to declare these hard/soft dependencies formally.
+| ChannelPartner        | Soft / via Agreement         | Soft    | Product scope per agreement |
+| Marketing             | Soft                         | Soft    | Catalog visibility / targeting |
 
 ### 3.4 Progressive Complexity (Feature Packs)
 
@@ -110,59 +99,32 @@ Introduce **Module Entitlement** (Layer 1) later to declare these hard/soft depe
 
 ### 3.5 Impact on Existing Artifacts
 
-- Ownership Matrix: move `items` ownership from Inventory to ProductCatalog; Inventory keeps stock-related tables.
-- Inventory `inv_items` becomes a thin projection or is replaced by `product_variants` reference + stock-specific fields.
-- Sales/Procurement document lines reference `product_variant_id` (logical UUID).
-- company_id must be added to all Layer 6 operational documents (addresses DEBT-HOLD-W7 partially).
-- New ADRs needed for: Pricing ownership, OrderManagement vs Sales split, Module Entitlement model.
+- Ownership Matrix: move `items` ownership from Inventory to ProductCatalog.
+- Boundary Definition updated to v2.3.
+- Inventory `inv_items` becomes projection or is replaced by stock records referencing ProductVariant.
+- Sales/Procurement/Manufacturing lines reference `product_variant_id`.
+- company_id required on all Layer 6 operational documents.
 
 ## 4. Consequences
 
-### Positive
+**Positive**  
+Single Source of Truth, real multi-nature support, cleaner modularity, progressive complexity.
 
-- Single Source of Truth for product definition.
-- Real support for multi-faceted products without future rewrite.
-- Cleaner modularity and independent module purchasing.
-- Aligns with Finance-style maturity (ADR + Capability Catalog pattern).
+**Trade-offs**  
+Migration path for any existing inv_items data; temporary dual-write possible; more tables in Layer 5; Channel/Marketing Phase 2 depends on this foundation.
 
-### Negative / Trade-offs
+## 5. Status and Next Actions
 
-- Requires migration path for any existing `inv_items` data (currently limited).
-- Temporary dual-write or projection period during transition.
-- More tables and contracts in Layer 5.
-- Channel / Marketing Phase 2 must wait until this model stabilizes (already recommended).
+- **Status:** Accepted (2026-12-03)
+- Companion document published: ProductCatalog Domain Architecture and Shared Boundaries v1.0
+- Boundary Definition updated to v2.3
+- Debt Register already contains DEBT-MD-001 … 005
 
-### Neutral
-
-- Structure Domain/Application/Infrastructure/API becomes mandatory for the new ProductCatalog module (and recommended for all new modules).
-
-## 5. Implementation Outline (Documentation first)
-
-1. Accept this ADR.
-2. Update Ownership Matrix + Boundary Definition + Dependency Map.
-3. Write detailed table definitions (ProductTemplate, ProductVariant, AttributeDef, AttributeValue, Packaging, BundleComponent, ProductKindFlags).
-4. Define events: `ProductVariantCreated.v1`, `ProductBundleExpanded.v1`, etc.
-5. Register related debts in Debt Register (Product ownership dualism, missing Variant, missing Bundle, Module Entitlement, company_id on trade documents).
-6. Only after docs lock: implement code skeleton under Modules/ProductCatalog with clean architecture.
-
-## 6. Alternatives Considered
-
-| Alternative | Why rejected |
-|-------------|--------------|
-| Keep items inside Inventory + JSONB attributes | Violates Law 5.1 for commercial product data; blocks clean Sales-without-Inventory; insufficient for typed attributes & bundles |
-| Put full product model inside Sales | Inventory and Manufacturing also need authoritative definition; creates duplicates |
-| Simple enum + extra_attributes forever | Does not meet multi-nature / Variant / packaging requirements stated by product owner |
-| Full PIM-style system now | Over-engineering; progressive packs preferred |
-
-## 7. Status and Next Actions
-
-- **Status:** Proposed
-- **Required for acceptance:** Product owner confirmation of multi-nature Bundle requirement + review of this model.
-- Immediate follow-ups after acceptance:
-  1. Update Database Ownership Matrix.
-  2. Register new debts (DEBT-MD-001 Product dual ownership, DEBT-MD-002 Missing Variant/Attribute model, DEBT-MD-003 Module Entitlement, DEBT-HOLD-W7 expansion).
-  3. Draft table definitions document.
-  4. Align Channel Phase 2 and Marketing with the new ProductCatalog contracts.
+**Immediate follow-ups:**
+1. Detailed table definitions (DDL) for ProductCatalog entities
+2. Update Database Ownership Matrix
+3. Alignment notes / small amendments in Inventory, Sales, Manufacturing, Channel and Marketing ADDs
+4. Capability Catalog skeleton for ProductCatalog (Finance-style)
 
 ---
 
@@ -170,4 +132,5 @@ Introduce **Module Entitlement** (Layer 1) later to declare these hard/soft depe
 
 | Date       | Change |
 |------------|--------|
-| 2026-12-03 | Initial Proposed version based on full architecture review and product vision for comprehensive modular ERP. |
+| 2026-12-03 | Initial Proposed version. |
+| 2026-12-03 | Accepted. Linked Domain Architecture document. Boundary v2.3 published. |

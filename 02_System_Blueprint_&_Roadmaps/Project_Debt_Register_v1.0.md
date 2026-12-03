@@ -1,9 +1,9 @@
 # Project Debt Register v1.0
 
 **Document ID:** DEBT-REGISTER-v1.0  
-**SSOT for open project debts across Identity / Org / Finance / Platform**  
-**Version:** 2.5  
-**Last updated:** 2026-10-18
+**SSOT for open project debts across Identity / Org / Finance / Platform / Master Data**  
+**Version:** 2.6  
+**Last updated:** 2026-12-03
 
 > Closed debts are retained with Status: CLOSED (never deleted).
 
@@ -56,6 +56,18 @@ Each debt row MUST include:
 | **DEBT-ORG-012** | Org hierarchy depth limits in Feature Pack / Platform Owner | **OPEN** |
 | **DEBT-HOLD-W7** | Non-finance modules company operate (Inventory / Sales / Purch) | **OPEN** |
 | **DEBT-ID-CEILING-001** | Membership anchor & hierarchical scope ceiling (ADR-ID-ORG-005) | **CLOSED** |
+
+---
+
+## D. Master Data / Product residuals (new – 2026-12-03)
+
+| Debt ID | Title | Status |
+|---------|-------|--------|
+| DEBT-MD-001 | Dual ownership of product/item (MasterData vs Inventory) | **OPEN** |
+| DEBT-MD-002 | Missing Variant / typed Attribute / Packaging model | **OPEN** |
+| DEBT-MD-003 | Missing multi-nature Bundle + Fulfillment Profile | **OPEN** |
+| DEBT-MD-004 | Module Entitlement + hard/soft dependency map | **OPEN** |
+| DEBT-MD-005 | company_id missing on Layer 6 trade documents (Sales/Purch/Inventory) | **OPEN** (extends DEBT-HOLD-W7) |
 
 ---
 
@@ -119,6 +131,75 @@ Each debt row MUST include:
 | **7. Suggestion** | C0 home_company_id; C1–C4 HoldingAccessService + Scope list filter; C5 tests; C6 backfill |
 | **Status** | **CLOSED** (2026-10-18) — BE complete on develop: home_company_id + C6 backfill, HierarchyCeilingSupport, HAS actorCeiling + L04 manage wire, ScopeService list filter, UserService home on create, HierarchyCeilingTest + HoldingDelegatedAdminTest green (6563bc2d). FE pickers residual deferred (no separate debt unless product asks). |
 
+---
+
+### DEBT-MD-001 — Dual ownership of product/item
+
+| Field | Value |
+|-------|--------|
+| **1. Module** | Master Data / Inventory |
+| **2. Section** | Product / Item definition |
+| **3. Reason** | Ownership Matrix assigns items to Inventory; older Master Data drafts also define items/products; violates Law 5.1/5.2. Blocks clean modularity. |
+| **4. Layer type** | Architecture |
+| **5. Created at** | 2026-12-03 |
+| **6. Owner decision** | ADR-MD-001 Proposed — ProductCatalog becomes sole owner |
+| **7. Suggestion** | Accept ADR-MD-001; update Ownership Matrix + Boundary; migrate inv_items to ProductCatalog reference |
+| **Status** | **OPEN** |
+
+### DEBT-MD-002 — Missing Variant / typed Attribute / Packaging model
+
+| Field | Value |
+|-------|--------|
+| **1. Module** | ProductCatalog (new) |
+| **2. Section** | Product definition |
+| **3. Reason** | Current inv_items has flat item_type + unstructured JSONB; no Variant, typed attributes with validation/UOM, or per-product packaging conversion. Insufficient for real-world retail/wholesale/manufacturing. |
+| **4. Layer type** | Architecture + Backend |
+| **5. Created at** | 2026-12-03 |
+| **6. Owner decision** | Covered by ADR-MD-001 model |
+| **7. Suggestion** | After ADR acceptance write detailed table definitions |
+| **Status** | **OPEN** |
+
+### DEBT-MD-003 — Missing multi-nature Bundle + Fulfillment Profile
+
+| Field | Value |
+|-------|--------|
+| **1. Module** | ProductCatalog + OrderManagement |
+| **2. Section** | Offering / Bundle |
+| **3. Reason** | Product vision requires packages composed of physical + license + service + subscription with independent fulfillment paths. Current model has only a type flag without composition table or fulfillment routing. |
+| **4. Layer type** | Architecture |
+| **5. Created at** | 2026-12-03 |
+| **6. Owner decision** | Place in model now (ADR-MD-001); implement fulfillment later via OrderManagement |
+| **7. Suggestion** | Keep in ADR model; implement expansion logic in OrderManagement phase |
+| **Status** | **OPEN** |
+
+### DEBT-MD-004 — Module Entitlement + hard/soft dependency map
+
+| Field | Value |
+|-------|--------|
+| **1. Module** | Platform (Layer 1) + all verticals |
+| **2. Section** | Module purchasing & activation |
+| **3. Reason** | Feature Pack exists only for Organization; no general Module Entitlement model or explicit hard/soft dependencies. Customer cannot cleanly buy Sales without Inventory today. |
+| **4. Layer type** | Architecture + Platform |
+| **5. Created at** | 2026-12-03 |
+| **6. Owner decision** | Required for modular commercial goal |
+| **7. Suggestion** | New ADR after ProductCatalog; update Dependency Map v2.x |
+| **Status** | **OPEN** |
+
+### DEBT-MD-005 — company_id on Layer 6 trade documents
+
+| Field | Value |
+|-------|--------|
+| **1. Module** | Sales / Purchasing / Inventory |
+| **2. Section** | Operational documents |
+| **3. Reason** | sal_orders / pur_orders currently only tenant_id; Holding model (one tenant for group) requires company isolation for operate. Extends DEBT-HOLD-W7. |
+| **4. Layer type** | Architecture + Backend |
+| **5. Created at** | 2026-12-03 |
+| **6. Owner decision** | Must be fixed before Channel Phase 2 and multi-company Sales |
+| **7. Suggestion** | Add company_id (+ optional branch_id) to all Layer 6 operational headers; mirror Finance pattern |
+| **Status** | **OPEN** |
+
+---
+
 ## Document control
 
 | Version | Date | Notes |
@@ -134,3 +215,4 @@ Each debt row MUST include:
 | **2.3** | **2026-10-16** | **HOLD-002 CLOSED** (grant = Identity role/scope assign). **DEBT-HOLD-W7 OPEN** registered. ORG-012 expanded. |
 | **2.4** | **2026-10-17** | **ADR-ID-ORG-005** membership anchor & scope ceiling; **DEBT-ID-CEILING-001 PARTIAL**. |
 | **2.5** | **2026-10-18** | **DEBT-ID-CEILING-001 CLOSED** — ceiling BE delivered + tests green on develop (6563bc2d). Debt Register restored after accidental wipe. |
+| **2.6** | **2026-12-03** | **ADR-MD-001** Proposed. Registered DEBT-MD-001 to DEBT-MD-005 (ProductCatalog ownership, Variant/Attribute, Bundle, Module Entitlement, company_id on trade docs). |

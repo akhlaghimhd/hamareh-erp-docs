@@ -1,13 +1,23 @@
-# نقطه بازگشت — ۲۰۲۶-۱۲-۰۴
+# READ ME FIRST — نقطه بازگشت جاری
 
-**گزارش کامل (artifacts پروژه / همین پوشه):**  
-اگر در workspace عامل هستید: `artifacts/READ_ME_FIRST.md` و `artifacts/PROGRESS_CHECKPOINT_2026-12-04.md`
+**آخرین checkpoint:** `00_Project_Status/PROGRESS_CHECKPOINT_2026-12-04_EVENING.md`
 
-## شاخه‌های checkpoint (نقطه بازگشت Git)
+| چه | کجا |
+|----|-----|
+| وضعیت شب ۲۰۲۶-۱۲-۰۴ | `PROGRESS_CHECKPOINT_2026-12-04_EVENING.md` |
+| Checkpoint صبح/روز | `PROGRESS_CHECKPOINT_2026-12-04.md` |
+| Front develop سر | commit `98e166d` (restore overview) |
+| کار بعدی | ذخیره پایین فرم کلیات → export قیمت → سورت جدول کاتالوگ |
 
-| مخزن | شاخه checkpoint | معادل develop در زمان ثبت |
-|------|-----------------|---------------------------|
-| Front | `checkpoint/ui-product-catalog-2026-12-04` | commit `02e3eb2` |
-| Backend | `checkpoint/commercial-core-w0w1-2026-12-04` | commit `7fc9a54` |
+```powershell
+cd E:\\myProject\\hamarehSaasErp-Front
+git pull origin develop
+git log -1 --oneline
+```
 
-کار جاری: UI کاتالوگ محصول (Template + VariantsSheet). ادامه از تأیید UI و سپس قیمت/انبار/فروش.
+اگر `product-overview-form.tsx` یا `templates-list.tsx` خالی شد:
+
+```powershell
+git checkout 98e166d -- src/modules/product-catalog/pages/product-overview-form.tsx
+git checkout 50b1a89 -- src/modules/product-catalog/pages/templates-list.tsx
+```

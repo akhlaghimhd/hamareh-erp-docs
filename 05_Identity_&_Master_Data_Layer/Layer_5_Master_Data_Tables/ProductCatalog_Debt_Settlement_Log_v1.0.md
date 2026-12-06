@@ -7,18 +7,19 @@
 | 2026-12-06 | PC-DEBT-A02 | **Settled** | FlagPolicy + A02 test | Cross-flag rules. |
 | 2026-12-06 | PC-DEBT-C05 | **Settled** | Tied to A02 | Stockability by type. |
 | 2026-12-06 | PC-DEBT-B06 | **Settled** | Combo uniqueness test | Attribute set uniqueness. |
-| 2026-12-06 | PC-DEBT-A07 | **Settled** | Named profiles + API | + `defaultForFlags` (A01-lite). |
-| 2026-12-06 | PC-DEBT-H01 | Pending local green | CrossModuleVariantUsageGuard | Sales/stock/pricing/BOM/PO. |
-| 2026-12-06 | PC-DEBT-I02 | Pending local green | FlagPolicyI02Test | Extended matrix. |
-| 2026-12-06 | PC-DEBT-I03 | Pending local green | Outbox events | template/variant v1. |
-| 2026-12-06 | PC-DEBT-D05 | Pending local green | ManufacturableBomGate | Active+mfg needs approved BOM. |
+| 2026-12-06 | PC-DEBT-A07 | **Settled** | Named profiles + defaultForFlags | |
+| 2026-12-06 | PC-DEBT-H01 | **Settled** | CrossModuleVariantUsageGuard + H01 test | Local green. |
+| 2026-12-06 | PC-DEBT-I02 | **Settled** | FlagPolicyI02Test | Local green. |
+| 2026-12-06 | PC-DEBT-I03 | **Settled** | Outbox template/variant events | Local green. |
+| 2026-12-06 | PC-DEBT-D05 | **Settled** | ManufacturableBomGate + D05 test | Local green. |
+| 2026-12-06 | PC-DEBT-A08 | **Settled (lite)** | ProductUomCatalog + API + validation | Conversion factors / multi-UOM still A09. |
+| 2026-12-06 | PC-DEBT-E04 | **Settled (lite)** | ProductTaxCategoryCatalog + API | Rates/jurisdiction remain Finance. |
 
-## A01-lite (no separate debt code)
+## Next recommended
 
-On template **create**, if `default_fulfillment_profile` omitted:
-- service → SERVICE (4)
-- digital / license / subscription → DIGITAL (3)
-- else → SHIP (1)
+1. **PC-DEBT-B04** — combination exclusion / inclusion rules
+2. **PC-DEBT-G03** — many-to-many categories + primary
+3. **PC-DEBT-A09** — multi-UOM (depends on A08 conversions)
 
 ## Runtime
 

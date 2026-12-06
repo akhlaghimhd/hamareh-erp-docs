@@ -5,8 +5,8 @@ Update this log on every settlement; then reflect Status in the register index w
 
 | Date | Code | Status | Evidence | Notes |
 |------|------|--------|----------|-------|
-| 2026-12-06 | PC-DEBT-I01 | **Settled** | `hamarehSaasErp` develop commit `30257117c507e350def42e7a4480d86f337b38b5` — file `database/seeders/ProductCatalogDemoSeeder.php` | Demo tenant catalog: categories, COLOR/SIZE/MATERIAL, templates A–L + lifecycle samples, apparel 3×4 matrix, batch/serial samples. Idempotent by code/SKU. |
-| 2026-12-06 | PC-DEBT-H06 | **Settled** (pending local green test) | develop: service `b4b5e97` + controller `0079e3d` + test `dff9b02` (`ProductCatalogListPaginationH06Test`) | `listTemplates` now server-side page/per_page/q/category/lifecycle/is_active/sort/direction; API returns `data` + `meta`. Default per_page=25, max 100. |
+| 2026-12-06 | PC-DEBT-I01 | **Settled** | `hamarehSaasErp` develop `3025711` — `ProductCatalogDemoSeeder.php` | Demo catalog seeder; ran successfully on Linux runtime `/home/mehdi/hamareh/hamareherp`. |
+| 2026-12-06 | PC-DEBT-H06 | **Settled** | develop service/controller/test (`b4b5e97`, `0079e3d`, `dff9b02`); local green: `ProductCatalogListPaginationH06Test` 1 passed (18 assertions); regression `ProductCatalogW0Test` 3 passed (20 assertions) | Server-side page/per_page/q/category/lifecycle/is_active/sort/direction; response `data` + `meta`. |
 
 ## Next in recommended order
 
@@ -14,19 +14,6 @@ Update this log on every settlement; then reflect Status in the register index w
 2. **PC-DEBT-B06** — attribute combination uniqueness
 3. **PC-DEBT-I02** — Feature tests for flag policy matrix
 
-## How to run I01 on local (Linux runtime)
+## Runtime note (2026-12-06)
 
-```bash
-cd /home/mehdi/hamareh/hamareherp
-docker compose exec app php artisan db:seed --class=ProductCatalogDemoSeeder
-```
-
-Optional env: `DEMO_TENANT_ID=<uuid>` (defaults to TenantSeeder demo tenant).
-
-## How to test H06
-
-```bash
-cd /home/mehdi/hamareh/hamareherp
-git pull origin develop
-docker compose exec app php artisan test --filter=ProductCatalogListPaginationH06Test
-```
+Backend Docker bind = `/home/mehdi/hamareh/hamareherp` (see `DEV_ENVIRONMENT_RUNTIME_v1.0.md`).

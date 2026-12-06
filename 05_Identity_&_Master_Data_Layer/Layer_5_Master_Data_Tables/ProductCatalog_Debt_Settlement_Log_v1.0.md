@@ -5,17 +5,17 @@ Update this log on every settlement; then reflect Status in the register index w
 
 | Date | Code | Status | Evidence | Notes |
 |------|------|--------|----------|-------|
-| 2026-12-06 | PC-DEBT-I01 | **Settled** | `hamarehSaasErp` develop `3025711` — `ProductCatalogDemoSeeder.php` | Demo catalog seeder; ran successfully on Linux runtime `/home/mehdi/hamareh/hamareherp`. |
-| 2026-12-06 | PC-DEBT-H06 | **Settled** | develop service/controller/test (`b4b5e97`, `0079e3d`, `dff9b02`); local green: `ProductCatalogListPaginationH06Test` 1 passed (18 assertions); regression `ProductCatalogW0Test` 3 passed (20 assertions) | Server-side page/per_page/q/category/lifecycle/is_active/sort/direction; response `data` + `meta`. |
-| 2026-12-06 | PC-DEBT-A02 | **Settled** | `ProductTemplateFlagPolicy` + controller enforcement; local green `ProductCatalogFlagPolicyA02Test` | Cross-flag rules: service/digital/license/subscription vs stockable; manufacturable requires stockable. |
-| 2026-12-06 | PC-DEBT-C05 | **Settled** | Same as A02 | Stockability policy by type tied to A02 tests. |
-| 2026-12-06 | PC-DEBT-B06 | **Pending local green** | `AttributeCombinationPolicy` + `VariantAttributeSupport` + `generateVariants` skip; test `ProductCatalogComboUniquenessB06Test` | Uniqueness of (template + ordered attribute value set) among active variants. |
+| 2026-12-06 | PC-DEBT-I01 | **Settled** | `hamarehSaasErp` develop `3025711` — `ProductCatalogDemoSeeder.php` | Demo catalog seeder; ran on Linux runtime `/home/mehdi/hamareh/hamareherp`. |
+| 2026-12-06 | PC-DEBT-H06 | **Settled** | list pagination Feature green + W0 regression | Server-side page/filter/sort; `data` + `meta`. |
+| 2026-12-06 | PC-DEBT-A02 | **Settled** | `ProductTemplateFlagPolicy` + controller; `ProductCatalogFlagPolicyA02Test` green | Cross-flag validation. |
+| 2026-12-06 | PC-DEBT-C05 | **Settled** | Tied to A02 | Stockability by type. |
+| 2026-12-06 | PC-DEBT-B06 | **Settled** | `AttributeCombinationPolicy` + sync + generateVariants; `ProductCatalogComboUniquenessB06Test` green | Combo uniqueness on attribute set among active variants. |
 
 ## Next in recommended order
 
-1. Confirm **PC-DEBT-B06** local Feature green → mark Settled
-2. **PC-DEBT-I02** — broader flag policy matrix tests (partially covered by A02 test)
-3. Remaining W1 attribute / matrix debts as prioritized
+1. **PC-DEBT-I02** — broader Feature tests for flag policy matrix (extend A02 coverage)
+2. **PC-DEBT-A07** — named fulfillment profile catalog (labels for 1–5)
+3. **PC-DEBT-H01** — cross-module delete impact analysis (soft-delete guards)
 
 ## Runtime note (2026-12-06)
 

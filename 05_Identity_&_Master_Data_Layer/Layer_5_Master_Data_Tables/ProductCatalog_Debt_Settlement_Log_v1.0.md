@@ -12,16 +12,18 @@
 | 2026-12-06 | PC-DEBT-I02 | **Settled** | Flag matrix tests | |
 | 2026-12-06 | PC-DEBT-I03 | **Settled** | Outbox events | |
 | 2026-12-06 | PC-DEBT-D05 | **Settled** | ManufacturableBomGate | |
-| 2026-12-06 | PC-DEBT-A08 | **Settled (lite)** | UOM catalog | Conversions → A09 |
-| 2026-12-06 | PC-DEBT-E04 | **Settled (lite)** | Tax category catalog | Rates → Finance |
-| 2026-12-06 | PC-DEBT-B04 | **Settled** | Combo exclusions + generate skip | Table + API + W1 green |
-| 2026-12-06 | (hotfix) | **Settled** | matrix `sequence` column | AttributeW1 green |
+| 2026-12-06 | PC-DEBT-A08 | **Settled (lite)** | UOM catalog | |
+| 2026-12-06 | PC-DEBT-E04 | **Settled (lite)** | Tax category catalog | |
+| 2026-12-06 | PC-DEBT-B04 | **Settled** | Combo exclusions | |
+| 2026-12-06 | (hotfix) | **Settled** | matrix `sequence` | |
+| 2026-12-06 | PC-DEBT-G03 | **Settled** | M2M categories + primary | Junction + API + green |
+| 2026-12-06 | (soft-delete) | **Settled** | template restore/force | Parity with variants |
 
 ## Next recommended
 
-1. **PC-DEBT-G03** — many-to-many categories + primary
-2. **PC-DEBT-A09** — multi-UOM / conversions
-3. Soft-delete restore for templates (UI/API parity with variants)
+1. **PC-DEBT-A09** — multi-UOM / conversions (platform factors + later tenant pack)
+2. Bundle BOM / component list (if still open)
+3. Catalog list UI polish / export
 
 ## Runtime
 

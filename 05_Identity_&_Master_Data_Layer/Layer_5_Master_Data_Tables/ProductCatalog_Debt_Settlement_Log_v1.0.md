@@ -16,14 +16,17 @@
 | 2026-12-06 | PC-DEBT-E04 | **Settled (lite)** | Tax category catalog | |
 | 2026-12-06 | PC-DEBT-B04 | **Settled** | Combo exclusions | |
 | 2026-12-06 | (hotfix) | **Settled** | matrix `sequence` | |
-| 2026-12-06 | PC-DEBT-G03 | **Settled** | M2M categories + primary | Junction + API + green |
-| 2026-12-06 | (soft-delete) | **Settled** | template restore/force | Parity with variants |
+| 2026-12-06 | PC-DEBT-G03 | **Settled** | M2M categories + primary | |
+| 2026-12-06 | (soft-delete) | **Settled** | template restore/force | |
+| 2026-12-06 | PC-DEBT-A09 | **Settled (lite)** | ProductUomConversion + GET uom-convert | Tenant pack factors later |
+| 2026-12-06 | PC-DEBT-A03 | **In progress** | Bundle components table+API | Local green pending |
+| 2026-12-06 | PC-DEBT-H04 | **In progress** | templates export.csv | Import later |
 
 ## Next recommended
 
-1. **PC-DEBT-A09** — multi-UOM / conversions (platform factors + later tenant pack)
-2. Bundle BOM / component list (if still open)
-3. Catalog list UI polish / export
+1. Confirm local green on A09 + A03 migrate + H04 export
+2. Bundle UI / seeder samples
+3. Import side of H04 (CSV ingest)
 
 ## Runtime
 

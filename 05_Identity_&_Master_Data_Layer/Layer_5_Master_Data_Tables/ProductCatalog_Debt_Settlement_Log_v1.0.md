@@ -19,14 +19,18 @@
 | 2026-12-06 | PC-DEBT-G03 | **Settled** | M2M categories + primary | |
 | 2026-12-06 | (soft-delete) | **Settled** | template restore/force | |
 | 2026-12-06 | PC-DEBT-A09 | **Settled (lite)** | ProductUomConversion + GET uom-convert | Tenant pack factors later |
-| 2026-12-06 | PC-DEBT-A03 | **In progress** | Bundle components table+API | Local green pending |
+| 2026-12-06 | PC-DEBT-A04/A05/A06 | **Settled (lite)** | Offering metadata policy + migrations | Catalog-side only |
+| 2026-12-06 | PC-DEBT-D06/D07 | **Settled (lite)** | Planning strategy MTS/MTO + params | Catalog-side |
+| 2026-12-10 | PC-DEBT-A03 | **Settled (lite+expand)** | Bundle table/API + `bundle-expand` + Feature tests | Expand multiplies qty; optional skip |
+| 2026-12-10 | S1-seeder | **Settled** | `SmartPlanner1406DemoSeeder` | Mana/Keyvan hybrid offer |
 | 2026-12-06 | PC-DEBT-H04 | **In progress** | templates export.csv | Import later |
 
 ## Next recommended
 
-1. Confirm local green on A09 + A03 migrate + H04 export
-2. Bundle UI / seeder samples
-3. Import side of H04 (CSV ingest)
+1. Local green: `docker compose exec app php artisan test --filter=ProductCatalogBundle`
+2. Seed: `SmartPlanner1406DemoSeeder` then verify expand API
+3. UI Bundle components panel (deferred UI)
+4. H04 import side
 
 ## Runtime
 
